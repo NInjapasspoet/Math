@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathStep Thai - เว็บช่วยแก้โจทย์คณิตศาสตร์แสดงวิธีทำทีละขั้น</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลดไอคอน Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- โหลด Math.js สำหรับประมวลผลนิพจน์และจัดรูปคณิตศาสตร์ฝั่งเบราว์เซอร์ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+
+    <!-- ตั้งค่า Tailwind Theme และ Dark Mode -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        math: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased min-h-screen flex flex-col">
+
+    <!-- แถบนำทางด้านบน (Header) -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- โลโก้และชื่อแอป -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-math-600 to-cyan-500 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-math-500/20">
+                    &Sigma;
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">Math<span class="text-math-600 dark:text-math-400">Step</span></span>
+                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-xs font-medium rounded-md bg-math-50 dark:bg-math-950 text-math-600 dark:text-math-300 border border-math-200/70 dark:border-math-800/70">
+                        แสดงวิธีทำทีละขั้น
+                    </span>
+                </div>
+            </div>
+
+            <!-- ปุ่มสลับโหมดมืด/สว่าง -->
+            <div class="flex items-center gap-2">
+                <button id="theme-toggle" type="button" aria-label="สลับโหมดมืดหรือสว่าง" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                    <i data-lucide="sun" id="icon-sun" class="w-5 h-5 hidden"></i>
+                    <i data-lucide="moon" id="icon-moon" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ส่วนหัวเรื่อง (Hero / Title Banner) -->
+    <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+                    ตัวช่วยแก้โจทย์คณิตศาสตร์และอธิบายวิธีทำ
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+                    เลือกหัวข้อ พิมพ์หรือวางโจทย์ เลือกระดับคำอธิบาย แล้วดูวิธีทำอย่างเป็นขั้นตอนได้ทันที
+                </p>
+            </div>
+            <!-- ตัวเลือกระดับชั้น ประถม / มัธยม / ทั้งหมด -->
+            <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm self-start md:self-auto" id="grade-selector">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 pl-2 pr-1">ระดับชั้น:</span>
+                <button type="button" data-grade="all" class="grade-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-math-600 text-white transition-all">ทั้งหมด</button>
+                <button type="button" data-grade="primary" class="grade-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">ประถม</button>
+                <button type="button" data-grade="secondary" class="grade-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all">มัธยม</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- แถบแท็บแบ่งหัวข้อคณิตศาสตร์ (Topic Tabs) -->
+    <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-5">
+        <div id="topic-tabs" class="flex flex-wrap items-center justify-center gap-2 bg-slate-200/70 dark:bg-slate-900 p-2 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+            <button type="button" data-topic="arithmetic" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="calculator" class="w-4 h-4 text-sky-500 shrink-0"></i>
+                <span>บวก ลบ คูณ หาร</span>
+            </button>
+            <button type="button" data-topic="roots_powers" class="topic-tab active px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-800 text-math-700 dark:text-math-300 shadow-sm flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="radical" class="w-4 h-4 text-math-600 dark:text-math-400 shrink-0"></i>
+                <span>สแควร์รูทและเลขยกกำลัง</span>
+            </button>
+            <button type="button" data-topic="linear" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="trending-up" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+                <span>สมการเชิงเส้น</span>
+            </button>
+            <button type="button" data-topic="quadratic" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="activity" class="w-4 h-4 text-purple-500 shrink-0"></i>
+                <span>สมการกำลังสอง</span>
+            </button>
+            <button type="button" data-topic="percent_ratio" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="percent" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                <span>ร้อยละและอัตราส่วน</span>
+            </button>
+            <button type="button" data-topic="trigonometry" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="triangle" class="w-4 h-4 text-rose-500 shrink-0"></i>
+                <span>ตรีโกณมิติ</span>
+            </button>
+            <button type="button" data-topic="logarithm" class="topic-tab px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="sigma" class="w-4 h-4 text-cyan-500 shrink-0"></i>
+                <span>ลอการิทึม</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- พื้นที่ทำงานหลัก 2 คอลัมน์ (Input Left / Step-by-Step Solution Right) -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-14 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- คอลัมน์ซ้าย: กล่องใส่โจทย์ โจทย์ตัวอย่าง และตั้งค่าระดับคำอธิบาย -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-5">
+                    
+                    <!-- ปุ่มโจทย์ตัวอย่างประจำหัวข้อ -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">โจทย์ตัวอย่างในหัวข้อนี้</span>
+                            <button id="clear-btn" type="button" class="text-xs text-slate-400 hover:text-red-500 dark:hover:text-red-400 inline-flex items-center gap-1 transition-colors">
+                                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                                <span>ล้างโจทย์</span>
+                            </button>
+                        </div>
+                        <div id="samples-container" class="flex flex-col gap-2">
+                            <!-- ปุ่มโจทย์ตัวอย่างจะถูกสร้างด้วย JS ตามหัวข้อที่เลือก -->
+                        </div>
+                    </div>
+
+                    <!-- กล่องพิมพ์หรือวางโจทย์ -->
+                    <div>
+                        <label for="problem-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                            พิมพ์หรือวางโจทย์คณิตศาสตร์
+                        </label>
+                        <textarea id="problem-input" rows="4" placeholder="เช่น 125 + 48 × 2 - 30 ÷ 5, √144 + 2^4, 3x + 7 = 22, sin(120°), หรือ log_2(8)"
+                            class="w-full p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-math-500 focus:border-transparent transition-all resize-y"></textarea>
+
+                        <!-- ปุ่มแทรกสัญลักษณ์ทางคณิตศาสตร์ที่เกี่ยวข้อง -->
+                        <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs text-slate-400 mr-1">แทรกสัญลักษณ์:</span>
+                            <button type="button" onclick="insertSymbol('√')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">√</button>
+                            <button type="button" onclick="insertSymbol('^')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">^</button>
+                            <button type="button" onclick="insertSymbol('²')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">²</button>
+                            <button type="button" onclick="insertSymbol('×')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">×</button>
+                            <button type="button" onclick="insertSymbol('÷')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">÷</button>
+                            <button type="button" onclick="insertSymbol('%')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">%</button>
+                            <button type="button" onclick="insertSymbol('sin(')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors">sin</button>
+                            <button type="button" onclick="insertSymbol('cos(')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors">cos</button>
+                            <button type="button" onclick="insertSymbol('tan(')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors">tan</button>
+                            <button type="button" onclick="insertSymbol('°')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors">°</button>
+                            <button type="button" onclick="insertSymbol('π')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-colors">π</button>
+                            <button type="button" onclick="insertSymbol('log_2(')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/50 dark:hover:bg-cyan-900/60 text-cyan-700 dark:text-cyan-300 transition-colors">log</button>
+                            <button type="button" onclick="insertSymbol('ln(')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/50 dark:hover:bg-cyan-900/60 text-cyan-700 dark:text-cyan-300 transition-colors">ln</button>
+                        </div>
+                    </div>
+
+                    <!-- เลือกระดับคำอธิบาย (Explanation Level) -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                            ระดับคำอธิบายวิธีทำ
+                        </label>
+                        <div id="level-selector" class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-xl">
+                            <button type="button" data-level="short" class="level-btn py-2 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-all">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                                <span>สรุปสั้น</span>
+                            </button>
+                            <button type="button" data-level="detailed" class="level-btn active py-2 px-3 rounded-lg text-xs sm:text-sm font-medium bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center justify-center gap-1.5 transition-all">
+                                <i data-lucide="list-ordered" class="w-4 h-4 text-math-500"></i>
+                                <span>อธิบายละเอียดทีละขั้น</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มกดแสดงวิธีทำ -->
+                    <button id="solve-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-math-600 to-cyan-600 hover:from-math-700 hover:to-cyan-700 text-white font-semibold text-base shadow-lg shadow-math-500/25 transition-all hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2">
+                        <i data-lucide="calculator" class="w-5 h-5"></i>
+                        <span>แสดงวิธีทำทีละขั้น</span>
+                    </button>
+                </div>
+
+                <!-- ประวัติการแก้โจทย์ล่าสุด (Recent History) -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="history" class="w-4 h-4 text-math-500"></i>
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">ประวัติการแก้โจทย์ล่าสุด</h3>
+                        </div>
+                        <button id="clear-history-btn" type="button" class="text-xs text-slate-400 hover:text-red-500 dark:hover:text-red-400 transition-colors">
+                            ล้างประวัติ
+                        </button>
+                    </div>
+                    <div id="history-list" class="space-y-2">
+                        <p class="text-xs text-slate-400 dark:text-slate-500 py-3 text-center">ยังไม่มีประวัติการแก้โจทย์ในเซสชันนี้</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- คอลัมน์ขวา: พื้นที่แสดงวิธีทำและคำตอบสุดท้าย (Step-by-Step Output) -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 min-h-[480px] flex flex-col justify-between">
+                
+                <!-- ส่วนหัวกล่องวิธีทำ -->
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-900 dark:text-white">วิธีทำและคำตอบ</h2>
+                        <span id="detected-topic-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-medium bg-math-50 dark:bg-math-950 text-math-600 dark:text-math-300 border border-math-200/60 dark:border-math-800/60"></span>
+                        <span id="mathjs-engine-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-medium bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-800/70 inline-flex items-center gap-1" title="คำนวณและจัดรูปด้วย Math.js Engine ในเบราว์เซอร์">
+                            <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                            <span>Math.js Engine</span>
+                        </span>
+                    </div>
+
+                    <!-- ปุ่มคัดลอกวิธีทำ -->
+                    <button id="copy-solution-btn" type="button" onclick="copySolution()" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>คัดลอกวิธีทำ</span>
+                    </button>
+                </div>
+
+                <!-- เนื้อหาวิธีทำ -->
+                <div class="flex-1 py-6 flex flex-col">
+                    
+                    <!-- สถานะเริ่มต้น (Empty State) -->
+                    <div id="empty-state" class="flex-1 flex flex-col items-center justify-center text-center px-4 py-12 space-y-3">
+                        <div class="w-16 h-16 rounded-2xl bg-math-50 dark:bg-math-950/60 text-math-500 flex items-center justify-center">
+                            <i data-lucide="book-open-check" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="font-semibold text-slate-800 dark:text-slate-200">พร้อมช่วยแสดงวิธีทำคณิตศาสตร์</h3>
+                        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md">
+                            เลือกโจทย์ตัวอย่างด้านซ้าย หรือพิมพ์โจทย์ของคุณเอง แล้วกด <strong>"แสดงวิธีทำทีละขั้น"</strong> เพื่อดูขั้นตอนการแก้โจทย์และคำตอบสุดท้าย
+                        </p>
+                    </div>
+
+                    <!-- กล่องแจ้งเตือนเมื่อโจทย์อยู่นอกขอบเขต Local Solver หรือซับซ้อนเกินไป -->
+                    <div id="engine-notice" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 flex items-start gap-3">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                        <div class="text-xs sm:text-sm leading-relaxed space-y-1.5">
+                            <p class="font-bold">โจทย์นี้อาจต้องใช้ Math Engine หรือ Backend AI ช่วยประมวลผลเพิ่มเติม</p>
+                            <p id="notice-detail" class="text-amber-800 dark:text-amber-300">
+                                ตัวคำนวณในเบราว์เซอร์รองรับโจทย์มาตรฐานใน 6 หัวข้อหลัก หากเป็นโจทย์ซับซ้อนหรืออยู่นอกขอบเขต แนะนำให้เชื่อมต่อ Math Engine (เช่น SymPy/Wolfram) หรือ Backend AI เพิ่มเติมครับ
+                            </p>
+                            <p class="text-xs text-amber-700 dark:text-amber-400 font-medium">
+                                รูปแบบที่รองรับในเครื่อง: บวก ลบ คูณ หาร/ลำดับการคำนวณ, รากที่สอง/เลขยกกำลัง, สมการเชิงเส้น/กำลังสอง, ร้อยละ/อัตราส่วน, sin/cos/tan (องศา/เรเดียน/สามเหลี่ยมมุมฉาก/arcsin/arccos/arctan), และ log_a(b)/log10/ln(e^n)/สมการลอการิทึมพื้นฐาน
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- รายการขั้นตอนวิธีทำ -->
+                    <div id="steps-container" class="hidden space-y-3.5"></div>
+
+                    <!-- กล่องสรุปคำตอบสุดท้าย (Final Answer Box) -->
+                    <div id="final-answer-box" class="hidden mt-6 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/40 border border-emerald-200 dark:border-emerald-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                <i data-lucide="check" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">คำตอบสุดท้าย</div>
+                                <div id="final-answer-text" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-0.5"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- หมายเหตุท้ายกล่อง -->
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+                    <span>คำนวณในเครื่อง + Math.js Engine ในเบราว์เซอร์</span>
+                    <span>รองรับทศนิยมและเครื่องหมายพื้นฐาน</span>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- แจ้งเตือนแบบ Toast (แทน alert) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- สคริปต์คำนวณคณิตศาสตร์และควบคุมหน้าเว็บ -->
+    <script>
+        // เริ่มต้นไอคอน Lucide
+        lucide.createIcons();
+
+        // 1. ข้อมูลหัวข้อและโจทย์ตัวอย่าง (Topics & Sample Problems)
+        const TOPICS = {
+            arithmetic: {
+                label: 'บวก ลบ คูณ หาร',
+                grade: 'primary',
+                samples: [
+                    { title: 'บวกลบคูณหารระคน (ลำดับการคำนวณ)', problem: '125 + 48 × 2 - 30 ÷ 5' },
+                    { title: 'การคำนวณที่มีวงเล็บ', problem: '(84 - 24) ÷ 6 + 15 × 3' },
+                    { title: 'บวกลบคูณหารทศนิยมเบื้องต้น', problem: '12.5 × 4 - 8.25 + 1.75' }
+                ]
+            },
+            roots_powers: {
+                label: 'สแควร์รูทและเลขยกกำลัง',
+                grade: 'secondary',
+                samples: [
+                    { title: 'บวกรากที่สองและเลขยกกำลัง', problem: '√144 + 2^4' },
+                    { title: 'ถอดรากที่สองและคูณเลขยกกำลัง', problem: '√81 × 3^2' },
+                    { title: 'หารเลขยกกำลังฐานเดียวกัน', problem: '5^6 ÷ 5^4 + √25' }
+                ]
+            },
+            linear: {
+                label: 'สมการเชิงเส้น',
+                grade: 'secondary',
+                samples: [
+                    { title: 'สมการเชิงเส้นตัวแปรเดียว', problem: '3x + 7 = 22' },
+                    { title: 'สมการที่มีตัวแปรทั้งสองข้าง', problem: '5x - 4 = 2x + 11' },
+                    { title: 'สมการเชิงเส้นที่มีวงเล็บ', problem: '2(x + 3) = 16' }
+                ]
+            },
+            quadratic: {
+                label: 'สมการกำลังสอง',
+                grade: 'secondary',
+                samples: [
+                    { title: 'แยกตัวประกอบกำลังสอง', problem: 'x^2 - 5x + 6 = 0' },
+                    { title: 'สมการกำลังสองสมบูรณ์', problem: 'x^2 + 6x + 9 = 0' },
+                    { title: 'ใช้สูตรกำลังสอง (Quadratic Formula)', problem: '2x^2 - 7x + 3 = 0' }
+                ]
+            },
+            percent_ratio: {
+                label: 'ร้อยละและอัตราส่วน',
+                grade: 'primary',
+                samples: [
+                    { title: 'หาร้อยละของจำนวน', problem: '25% ของ 480' },
+                    { title: 'คำนวณส่วนลดเปอร์เซ็นต์', problem: 'สินค้า 1,200 บาท ลด 15%' },
+                    { title: 'สัดส่วน / อัตราส่วนอย่างง่าย', problem: 'อัตราส่วน 24 : 36' }
+                ]
+            },
+            trigonometry: {
+                label: 'ตรีโกณมิติ',
+                grade: 'secondary',
+                samples: [
+                    { title: 'ค่ามุมในจตุภาคที่ 2 (องศา)', problem: 'sin(120°)' },
+                    { title: 'ค่ามุมเรเดียนพื้นฐาน (π)', problem: 'cos(π/3) + tan(π/4)' },
+                    { title: 'สามเหลี่ยมมุมฉาก / หาค่ามุม', problem: 'สามเหลี่ยมมุมฉาก ข้าม 3 ชิด 4 หา sin และมุม' }
+                ]
+            },
+            logarithm: {
+                label: 'ลอการิทึม',
+                grade: 'secondary',
+                samples: [
+                    { title: 'ลอการิทึมฐานกำหนด', problem: 'log_2(8) + log_3(81)' },
+                    { title: 'ลอการิทึมฐานสิบและลอการิทึมธรรมชาติ', problem: 'log10(1000) + ln(e^4)' },
+                    { title: 'สมการลอการิทึมเบื้องต้น', problem: 'log_2(x) = 5' }
+                ]
+            }
+        };
+
+        // ตัวแปรสถานะปัจจุบัน
+        let currentGrade = 'all'; // 'all' | 'primary' | 'secondary'
+        let currentTopic = 'roots_powers';
+        let explanationLevel = 'detailed'; // 'short' | 'detailed'
+        let lastPlainSolution = '';
+        let historyItems = [];
+
+        // อ้างอิง DOM Elements
+        const problemInput = document.getElementById('problem-input');
+        const samplesContainer = document.getElementById('samples-container');
+        const solveBtn = document.getElementById('solve-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const historyList = document.getElementById('history-list');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+        const emptyState = document.getElementById('empty-state');
+        const engineNotice = document.getElementById('engine-notice');
+        const noticeDetail = document.getElementById('notice-detail');
+        const stepsContainer = document.getElementById('steps-container');
+        const finalAnswerBox = document.getElementById('final-answer-box');
+        const finalAnswerText = document.getElementById('final-answer-text');
+        const copySolutionBtn = document.getElementById('copy-solution-btn');
+        const detectedTopicBadge = document.getElementById('detected-topic-badge');
+
+        // 2. ระบบสลับโหมดมืด / สว่าง (Dark Mode)
+        const themeToggle = document.getElementById('theme-toggle');
+        const iconSun = document.getElementById('icon-sun');
+        const iconMoon = document.getElementById('icon-moon');
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('mathstep-theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                if (iconSun) iconSun.classList.remove('hidden');
+                if (iconMoon) iconMoon.classList.add('hidden');
+            } else {
+                document.documentElement.classList.remove('dark');
+                if (iconSun) iconSun.classList.add('hidden');
+                if (iconMoon) iconMoon.classList.remove('hidden');
+            }
+        }
+        initTheme();
+
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                const isDark = document.documentElement.classList.contains('dark');
+                if (iconSun) iconSun.classList.toggle('hidden', !isDark);
+                if (iconMoon) iconMoon.classList.toggle('hidden', isDark);
+                localStorage.setItem('mathstep-theme', isDark ? 'dark' : 'light');
+            });
+        }
+
+        // 3. แสดงปุ่มโจทย์ตัวอย่างตามหัวข้อที่เลือก (Sample Problem Buttons)
+        function renderSamples() {
+            const topicData = TOPICS[currentTopic] || TOPICS.roots_powers;
+            if (!samplesContainer) return;
+
+            samplesContainer.innerHTML = topicData.samples.map((sample) => `
+                <button type="button" data-sample="${escapeHtml(sample.problem)}" class="sample-problem-btn w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-math-50 dark:bg-slate-800/70 dark:hover:bg-math-950/50 border border-slate-200/80 dark:border-slate-700/80 transition-colors flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(sample.title)}</div>
+                        <div class="text-xs text-math-600 dark:text-math-400 font-mono truncate mt-0.5">${escapeHtml(sample.problem)}</div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </button>
+            `).join('');
+
+            document.querySelectorAll('.sample-problem-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const sampleText = btn.getAttribute('data-sample') || '';
+                    problemInput.value = sampleText;
+                    solveCurrentProblem();
+                });
+            });
+
+            lucide.createIcons();
+        }
+        renderSamples();
+
+        // กรองและสลับระดับชั้น ประถม / มัธยม / ทั้งหมด
+        document.querySelectorAll('.grade-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.grade-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-math-600', 'text-white');
+                    b.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+                });
+                btn.classList.add('active', 'bg-math-600', 'text-white');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
+
+                currentGrade = btn.getAttribute('data-grade');
+                applyGradeFilter();
+            });
+        });
+
+        function applyGradeFilter() {
+            const tabs = [...document.querySelectorAll('.topic-tab')];
+            let firstVisibleTopic = null;
+
+            tabs.forEach(tab => {
+                const topicKey = tab.getAttribute('data-topic');
+                const topicGrade = TOPICS[topicKey]?.grade || 'all';
+                const matches = currentGrade === 'all' || topicGrade === currentGrade;
+                tab.classList.toggle('hidden', !matches);
+                if (matches && !firstVisibleTopic) {
+                    firstVisibleTopic = topicKey;
+                }
+            });
+
+            if (firstVisibleTopic && (currentGrade !== 'all' && TOPICS[currentTopic]?.grade !== currentGrade)) {
+                selectTopicTab(firstVisibleTopic);
+            } else {
+                renderSamples();
+            }
+        }
+
+        function selectTopicTab(topicKey) {
+            document.querySelectorAll('.topic-tab').forEach(t => {
+                const isSelected = t.getAttribute('data-topic') === topicKey;
+                t.classList.toggle('active', isSelected);
+                t.classList.toggle('bg-white', isSelected);
+                t.classList.toggle('dark:bg-slate-800', isSelected);
+                t.classList.toggle('text-math-700', isSelected);
+                t.classList.toggle('dark:text-math-300', isSelected);
+                t.classList.toggle('shadow-sm', isSelected);
+                t.classList.toggle('text-slate-600', !isSelected);
+                t.classList.toggle('dark:text-slate-400', !isSelected);
+            });
+            currentTopic = topicKey;
+            renderSamples();
+        }
+
+        // เปลี่ยนแท็บหัวข้อคณิตศาสตร์
+        document.querySelectorAll('.topic-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                selectTopicTab(tab.getAttribute('data-topic'));
+            });
+        });
+
+        // เลือกระดับคำอธิบาย (สรุปสั้น / อธิบายละเอียดทีละขั้น)
+        document.querySelectorAll('.level-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.level-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'dark:text-slate-300');
+                });
+                btn.classList.add('active', 'bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+                explanationLevel = btn.getAttribute('data-level');
+                if (problemInput.value.trim()) {
+                    solveCurrentProblem();
+                }
+            });
+        });
+
+        // แทรกสัญลักษณ์ทางคณิตศาสตร์
+        function insertSymbol(symbol) {
+            const start = problemInput.selectionStart || problemInput.value.length;
+            const end = problemInput.selectionEnd || problemInput.value.length;
+            const text = problemInput.value;
+            problemInput.value = text.slice(0, start) + symbol + text.slice(end);
+            problemInput.focus();
+            problemInput.setSelectionRange(start + symbol.length, start + symbol.length);
+        }
+
+        // ล้างโจทย์
+        clearBtn.addEventListener('click', () => {
+            problemInput.value = '';
+            resetOutputView();
+            problemInput.focus();
+        });
+
+        function resetOutputView() {
+            emptyState.classList.remove('hidden');
+            engineNotice.classList.add('hidden');
+            stepsContainer.classList.add('hidden');
+            finalAnswerBox.classList.add('hidden');
+            copySolutionBtn.classList.add('hidden');
+            detectedTopicBadge.classList.add('hidden');
+            mathjsEngineBadge.classList.add('hidden');
+            stepsContainer.innerHTML = '';
+            lastPlainSolution = '';
+        }
+
+        const mathjsEngineBadge = document.getElementById('mathjs-engine-badge');
+
+        // 4. ตัวแก้โจทย์คณิตศาสตร์ในเครื่อง (Local Step-by-Step Math Solver + Math.js Engine)
+        solveBtn.addEventListener('click', solveCurrentProblem);
+        problemInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                solveCurrentProblem();
+            }
+        });
+
+        function solveCurrentProblem() {
+            const raw = problemInput.value.trim();
+            if (!raw) {
+                showToast('กรุณาพิมพ์โจทย์หรือเลือกโจทย์ตัวอย่างก่อนครับ', 'error');
+                return;
+            }
+
+            try {
+                const outcome = dispatchSolver(raw, currentTopic, explanationLevel);
+                renderSolution(raw, outcome);
+                addHistoryItem(raw, outcome.topicLabel, outcome.finalAnswer, explanationLevel, Boolean(outcome.usedMathJs));
+            } catch (err) {
+                const mathJsFallback = trySolveWithMathJs(raw, currentTopic, explanationLevel);
+                if (mathJsFallback) {
+                    renderSolution(raw, mathJsFallback);
+                    addHistoryItem(raw, mathJsFallback.topicLabel, mathJsFallback.finalAnswer, explanationLevel, true);
+                    return;
+                }
+
+                const fallbackOutcome = {
+                    topicLabel: TOPICS[currentTopic].label,
+                    needsEngine: true,
+                    usedMathJs: false,
+                    noticeText: 'ไม่สามารถประมวลผลนิพจน์นี้ด้วยตัวคำนวณในเครื่องและ Math.js Engine ได้ อาจต้องใช้ Backend AI หรือตรวจสอบรูปแบบโจทย์เพิ่มเติมครับ',
+                    steps: [
+                        {
+                            title: 'ตรวจสอบรูปแบบโจทย์',
+                            detail: `ได้รับโจทย์ "${raw}" ซึ่งมีรูปแบบหรือคำสั่งที่อยู่นอกเหนือชุดกฎการคำนวณเบื้องต้นในหน้าเว็บ`
+                        }
+                    ],
+                    finalAnswer: 'ต้องใช้ Math Engine / Backend AI ประมวลผลเพิ่มเติม'
+                };
+                renderSolution(raw, fallbackOutcome);
+                addHistoryItem(raw, fallbackOutcome.topicLabel, fallbackOutcome.finalAnswer, explanationLevel, false);
+            }
+        }
+
+        // แยกประเภทโจทย์และเรียกฟังก์ชันแก้โจทย์ตามหัวข้อ
+        function dispatchSolver(raw, topic, level) {
+            const normalized = raw
+                .replace(/,/g, '')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3')
+                .trim();
+
+            // ตรวจจับโจทย์ซับซ้อนที่แนะนำให้ใช้ Math Engine หรือ Backend AI
+            const complexPatterns = [
+                /\b(lim|∫|integral|diff|derivative|dy\/dx|det|matrix)\b/i,
+                /[a-zA-Z]\s*[\+\-\*\/\^]\s*[a-zA-Z]/, // หลายตัวแปรคูณ/ยกกำลังกัน (ยกเว้นฟังก์ชัน sin/cos/tan/log/ln และ x เดี่ยวในสมการ)
+                /[\u0E00-\u0E7F]{18,}/ // โจทย์ปัญหาข้อความยาวซับซ้อน
+            ];
+            const cleanedForComplex = normalized
+                .replace(/\b(sin|cos|tan|arcsin|arccos|arctan|log10|log|ln|sqrt|exp|pi)\b/gi, '')
+                .replace(/log_\d+/gi, '');
+            const isComplex = complexPatterns[0].test(normalized) ||
+                /[a-zA-Z]{2,}/.test(cleanedForComplex.replace(/\bx\b/gi, '')) ||
+                complexPatterns[2].test(normalized);
+
+            // 1) ลอการิทึม
+            if (topic === 'logarithm' || /\blog/i.test(normalized) || /\bln\s*\(/i.test(normalized)) {
+                const res = solveLogarithmProblem(raw, normalized, level);
+                if (res) return { ...res, topicLabel: TOPICS.logarithm.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // 2) ตรีโกณมิติ
+            if (topic === 'trigonometry' || /\b(sin|cos|tan|arcsin|arccos|arctan)\b/i.test(normalized) || /สามเหลี่ยมมุมฉาก/.test(normalized) || /°/.test(normalized) || /π/.test(normalized)) {
+                const res = solveTrigonometryProblem(raw, normalized, level);
+                if (res) return { ...res, topicLabel: TOPICS.trigonometry.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // 3) ร้อยละและอัตราส่วน
+            if (topic === 'percent_ratio' || /%/.test(normalized) || /ของ/.test(normalized) || /ลด/.test(normalized) || /อัตราส่วน/.test(normalized) || /:/.test(normalized)) {
+                const res = solvePercentOrRatio(raw, normalized, level);
+                if (res) return { ...res, topicLabel: TOPICS.percent_ratio.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // 4) สมการกำลังสอง (มี x^2)
+            if (topic === 'quadratic' || /x\s*\^\s*2/i.test(normalized)) {
+                const res = solveQuadraticEquation(raw, normalized, level);
+                if (res) return { ...res, topicLabel: TOPICS.quadratic.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // 5) สมการเชิงเส้น (มี = และตัวแปร x)
+            if (topic === 'linear' || (/=/.test(normalized) && /x/i.test(normalized))) {
+                const res = solveLinearEquation(raw, normalized, level);
+                if (res) return { ...res, topicLabel: TOPICS.linear.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // 6) สแควร์รูทและเลขยกกำลัง (รองรับทั้งแบบผสมและแบบแยกพจน์ละเอียด)
+            const rootPowerRes = solveRootsAndPowers(raw, normalized, level);
+            if (rootPowerRes) {
+                return { ...rootPowerRes, topicLabel: TOPICS.roots_powers.label, needsEngine: isComplex, usedMathJs: Boolean(rootPowerRes.usedMathJs) };
+            }
+
+            // 7) บวก ลบ คูณ หาร และลำดับการคำนวณ (ประถม / ทั่วไป)
+            const arithRes = solveBasicArithmetic(raw, normalized, level);
+            if (arithRes) {
+                return { ...arithRes, topicLabel: TOPICS.arithmetic.label, needsEngine: isComplex, usedMathJs: false };
+            }
+
+            // หากไม่เข้าเงื่อนไขกฎเฉพาะ ให้ลองใช้ Math.js Engine ประเมิน/จัดรูปนิพจน์ก่อน
+            const engineResult = trySolveWithMathJs(raw, topic, level);
+            if (engineResult) {
+                return engineResult;
+            }
+
+            // หากไม่เข้าเงื่อนไขใดเลย ให้แจ้งเตือนว่าควรใช้ Math Engine หรือ Backend AI
+            return {
+                topicLabel: TOPICS[topic].label,
+                needsEngine: true,
+                usedMathJs: false,
+                noticeText: 'โจทย์นี้อาจอยู่นอกเหนือชุดกฎการคำนวณในเบราว์เซอร์หรือซับซ้อนเกินไป แนะนำให้ใช้ Math Engine หรือ Backend AI ช่วยประมวลผลเพิ่มเติมครับ',
+                steps: [
+                    {
+                        title: 'วิเคราะห์รูปแบบโจทย์',
+                        detail: `โจทย์ที่ป้อนคือ "${raw}" ระบบตรวจสอบแล้วพบว่าควรส่งต่อให้ Math Engine หรือ Backend AI เพื่อประมวลผลเพิ่มเติม`
+                    }
+                ],
+                finalAnswer: 'ต้องใช้ Math Engine / Backend AI ช่วยประมวลผลเพิ่มเติม'
+            };
+        }
+
+        // แปลงนิพจน์ทั่วไปให้เข้ากับไวยากรณ์ของ Math.js
+        function prepareMathJsExpression(raw) {
+            let expr = raw
+                .replace(/,/g, '')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/²/g, '^2')
+                .replace(/³/g, '^3')
+                .replace(/π/g, 'pi')
+                .replace(/√\s*\(([^)]+)\)/g, 'sqrt($1)')
+                .replace(/√\s*(\d+(\.\d+)?)/g, 'sqrt($1)')
+                .replace(/(\d+(\.\d+)?)\s*°/g, '($1 deg)')
+                .replace(/\blog_(\d+(\.\d+)?)\s*\(\s*([^)]+)\s*\)/gi, 'log($3, $1)')
+                .replace(/\blog10\s*\(\s*([^)]+)\s*\)/gi, 'log10($1)')
+                .trim();
+
+            // รองรับการคูณแบบติดกัน เช่น 2(3+4) หรือ 3pi หรือ 2sqrt(9)
+            expr = expr.replace(/(\d|\))\s*(\()/g, '$1 * $2');
+            expr = expr.replace(/(\d)\s*(sqrt|sin|cos|tan|asin|acos|atan|log|log10|exp|pi|e)\b/gi, '$1 * $2');
+            return expr;
+        }
+
+        // ประมวลผลนิพจน์หรือสมการสำรองผ่าน Math.js พร้อมสร้างขั้นตอนวิธีทำ
+        function trySolveWithMathJs(raw, topic, level) {
+            if (typeof math === 'undefined') return null;
+
+            const topicLabel = TOPICS[topic] ? TOPICS[topic].label : 'คำนวณด้วย Math.js Engine';
+
+            try {
+                // กรณีเป็นสมการที่มีเครื่องหมาย '=' และมีตัวแปรเดียว
+                if (/=/.test(raw)) {
+                    const sides = raw.split('=');
+                    if (sides.length === 2) {
+                        const leftPrep = prepareMathJsExpression(sides[0]);
+                        const rightPrep = prepareMathJsExpression(sides[1]);
+                        const combinedExpr = `(${leftPrep}) - (${rightPrep})`;
+                        const vars = math.parse(combinedExpr).filter(node => node.isSymbolNode && !math[node.name] && !['pi', 'e', 'deg'].includes(node.name));
+                        const uniqueVars = [...new Set(vars.map(n => n.name))];
+
+                        if (uniqueVars.length === 1 && typeof math.rationalize === 'function') {
+                            const variable = uniqueVars[0];
+                            const simplifiedDiff = math.simplify(combinedExpr).toString();
+                            // ลองแก้สมการเชิงเส้น/กำลังสองผ่านการสุ่ม/ประเมินหรือแยกสัมประสิทธิ์ด้วย math.js
+                            const f = (val) => {
+                                const scope = { [variable]: val };
+                                const r = math.evaluate(combinedExpr, scope);
+                                return typeof r === 'number' && isFinite(r) ? r : NaN;
+                            };
+
+                            // ค้นหารากจริงเบื้องต้นในช่วง [-100, 100] ด้วยการสแกน + bisection
+                            const roots = [];
+                            const step = 0.5;
+                            let prevX = -100;
+                            let prevY = f(prevX);
+
+                            for (let x = -100 + step; x <= 100; x += step) {
+                                const y = f(x);
+                                if (!isNaN(y) && Math.abs(y) < 1e-9) {
+                                    addUniqueRoot(roots, x);
+                                } else if (!isNaN(prevY) && !isNaN(y) && prevY * y <= 0) {
+                                    let lo = prevX, hi = x;
+                                    for (let i = 0; i < 40; i++) {
+                                        const mid = (lo + hi) / 2;
+                                        const ym = f(mid);
+                                        if (Math.abs(ym) < 1e-11) { lo = hi = mid; break; }
+                                        if (prevY * ym <= 0) { hi = mid; } else { lo = mid; prevY = ym; }
+                                    }
+                                    addUniqueRoot(roots, (lo + hi) / 2);
+                                }
+                                prevX = x;
+                                prevY = y;
+                            }
+
+                            if (roots.length > 0) {
+                                const answerText = roots.map(r => `${variable} = ${formatNum(r)}`).join(' หรือ ');
+                                const steps = level === 'short'
+                                    ? [{
+                                        title: 'จัดรูปสมการและคำนวณรากด้วย Math.js Engine',
+                                        detail: `ย้ายข้างจัดรูปเป็น (${simplifiedDiff}) = 0 → ได้คำตอบ ${answerText}`
+                                    }]
+                                    : [
+                                        {
+                                            title: 'ขั้นตอนที่ 1: ย้ายข้างและจัดรูปนิพจน์ด้วย Math.js',
+                                            detail: `จาก ${raw} จัดรูปฝั่งซ้ายลบฝั่งขวาได้ (${simplifiedDiff}) = 0`
+                                        },
+                                        {
+                                            title: 'ขั้นตอนที่ 2: หาค่าตัวแปรที่ทำให้สมการเป็นจริง',
+                                            detail: `คำนวณและตรวจสอบค่าของ ${variable} ด้วย Math.js Engine ได้คำตอบคือ ${answerText}`
+                                        }
+                                    ];
+
+                                return {
+                                    topicLabel,
+                                    needsEngine: false,
+                                    usedMathJs: true,
+                                    steps,
+                                    finalAnswer: answerText
+                                };
+                            }
+                        }
+                    }
+                }
+
+                // กรณีนิพจน์ทั่วไป (Expressions)
+                const prepared = prepareMathJsExpression(raw);
+                const parsedNode = math.parse(prepared);
+                const simplifiedNode = math.simplify(parsedNode);
+                const evaluated = parsedNode.evaluate();
+
+                if (typeof evaluated === 'undefined' || evaluated === null) return null;
+
+                let formattedResult = '';
+                if (typeof evaluated === 'number') {
+                    if (!isFinite(evaluated)) return null;
+                    formattedResult = formatNum(evaluated);
+                } else if (evaluated && typeof evaluated === 'object' && typeof evaluated.valueOf === 'function') {
+                    const numVal = Number(evaluated.valueOf());
+                    if (!isNaN(numVal) && isFinite(numVal)) {
+                        const unitStr = typeof evaluated.format === 'function' ? evaluated.format({ precision: 5 }) : '';
+                        formattedResult = unitStr ? `${unitStr} (≈ ${formatNum(numVal)})` : formatNum(numVal);
+                    } else {
+                        formattedResult = String(evaluated);
+                    }
+                } else {
+                    formattedResult = String(evaluated);
+                }
+
+                const simplifiedStr = simplifiedNode.toString();
+                const steps = level === 'short'
+                    ? [{
+                        title: 'ประมวลผลนิพจน์ด้วย Math.js Engine',
+                        detail: `รูปอย่างง่าย: ${simplifiedStr} → ผลลัพธ์: ${formattedResult}`
+                    }]
+                    : [
+                        {
+                            title: 'ขั้นตอนที่ 1: แปลงและแยกโครงสร้างนิพจน์ทางคณิตศาสตร์',
+                            detail: `แปลงโจทย์ "${raw}" เป็นนิพจน์มาตรฐานสำหรับ Math.js Engine: ${prepared}`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 2: จัดรูปนิพจน์เบื้องต้น (Simplify)',
+                            detail: `จัดรูปพจน์ทางคณิตศาสตร์ได้: ${simplifiedStr}`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 3: ประเมินค่าผลลัพธ์ (Evaluate)',
+                            detail: `คำนวณค่าของนิพจน์ได้ผลลัพธ์สุดท้ายคือ ${formattedResult}`
+                        }
+                    ];
+
+                return {
+                    topicLabel,
+                    needsEngine: false,
+                    usedMathJs: true,
+                    steps,
+                    finalAnswer: formattedResult
+                };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function addUniqueRoot(roots, candidate) {
+            const clean = Math.abs(candidate) < 1e-8 ? 0 : Math.round(candidate * 1000000) / 1000000;
+            if (!roots.some(existing => Math.abs(existing - clean) < 1e-4)) {
+                roots.push(clean);
+            }
+        }
+
+        // แก้โจทย์ตรีโกณมิติ: มุมองศา/เรเดียน/จตุภาค, สามเหลี่ยมมุมฉาก, และ arcsin/arccos/arctan
+        function solveTrigonometryProblem(raw, norm, level) {
+            // รูปแบบสามเหลี่ยมมุมฉากเบื้องต้น เช่น "สามเหลี่ยมมุมฉาก ข้าม 3 ชิด 4 หา sin และมุม"
+            const oppMatch = norm.match(/ข้าม\s*(\d+(\.\d+)?)/);
+            const adjMatch = norm.match(/ชิด\s*(\d+(\.\d+)?)/);
+            const hypMatch = norm.match(/ฉาก\s*(\d+(\.\d+)?)/);
+
+            if (oppMatch && adjMatch && !hypMatch) {
+                const opp = parseFloat(oppMatch[1]);
+                const adj = parseFloat(adjMatch[1]);
+                const hyp = Math.sqrt(opp * opp + adj * adj);
+                const sinVal = opp / hyp;
+                const cosVal = adj / hyp;
+                const tanVal = opp / adj;
+                const angleDeg = (Math.atan2(opp, adj) * 180) / Math.PI;
+
+                const steps = level === 'short'
+                    ? [{
+                        title: 'หาด้านตรงข้ามมุมฉากและอัตราส่วนตรีโกณมิติ',
+                        detail: `ด้านตรงข้ามมุมฉาก = ${formatNum(hyp)}, sin = ${formatNum(sinVal)}, cos = ${formatNum(cosVal)}, tan = ${formatNum(tanVal)}, มุม ≈ ${formatNum(angleDeg)}°`
+                    }]
+                    : [
+                        {
+                            title: 'ขั้นตอนที่ 1: หาความยาวด้านตรงข้ามมุมฉาก (Hypotenuse) ด้วยทฤษฎีบทพีทาโกรัส',
+                            detail: `c = √(${formatNum(opp)}² + ${formatNum(adj)}²) = √(${formatNum(opp * opp)} + ${formatNum(adj * adj)}) = ${formatNum(hyp)}`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 2: คำนวณอัตราส่วน sin, cos และ tan',
+                            detail: `sin θ = ข้าม/ฉาก = ${formatNum(opp)}/${formatNum(hyp)} ≈ ${formatNum(sinVal)}, cos θ = ชิด/ฉาก = ${formatNum(adj)}/${formatNum(hyp)} ≈ ${formatNum(cosVal)}, tan θ = ข้าม/ชิด = ${formatNum(opp)}/${formatNum(adj)} = ${formatNum(tanVal)}`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 3: หาขนาดของมุม θ จาก arctan(ข้าม/ชิด)',
+                            detail: `θ = arctan(${formatNum(tanVal)}) ≈ ${formatNum(angleDeg)}°`
+                        }
+                    ];
+
+                return {
+                    steps,
+                    finalAnswer: `ฉาก = ${formatNum(hyp)}, sin = ${formatNum(sinVal)}, cos = ${formatNum(cosVal)}, tan = ${formatNum(tanVal)}, มุม ≈ ${formatNum(angleDeg)}°`
+                };
+            }
+
+            // รูปแบบฟังก์ชันผกผันตรีโกณมิติ เช่น arcsin(0.5), arccos(0.5), arctan(1)
+            const invMatch = norm.match(/\b(arcsin|arccos|arctan)\s*\(\s*([^)]+)\s*\)/i);
+            if (invMatch) {
+                const fn = invMatch[1].toLowerCase();
+                const argVal = evalArithmeticExpression(invMatch[2]);
+                if (argVal === null || !isFinite(argVal)) return null;
+
+                let rad = NaN;
+                if (fn === 'arcsin') {
+                    if (argVal < -1 || argVal > 1) return null;
+                    rad = Math.asin(argVal);
+                } else if (fn === 'arccos') {
+                    if (argVal < -1 || argVal > 1) return null;
+                    rad = Math.acos(argVal);
+                } else if (fn === 'arctan') {
+                    rad = Math.atan(argVal);
+                }
+
+                const deg = (rad * 180) / Math.PI;
+                const steps = level === 'short'
+                    ? [{
+                        title: `หาค่ามุมจาก ${fn}(${formatNum(argVal)})`,
+                        detail: `ได้มุมเท่ากับ ${formatNum(deg)}° (หรือประมาณ ${formatNum(rad)} เรเดียน)`
+                    }]
+                    : [
+                        {
+                            title: 'ขั้นตอนที่ 1: ตรวจสอบช่วงค่าของฟังก์ชันผกผันตรีโกณมิติ',
+                            detail: `ประเมินค่าภายในวงเล็บได้ ${formatNum(argVal)} และคำนวณมุมหลักในเรเดียนได้ ${formatNum(rad)} rad`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 2: แปลงหน่วยเรเดียนเป็นองศา',
+                            detail: `มุมในหน่วยองศา = ${formatNum(rad)} × (180 / π) ≈ ${formatNum(deg)}°`
+                        }
+                    ];
+
+                return {
+                    steps,
+                    finalAnswer: `${formatNum(deg)}° (${formatNum(rad)} เรเดียน)`
+                };
+            }
+
+            // ประเมินนิพจน์ที่มี sin(...), cos(...), tan(...) ในรูปองศา (°) หรือเรเดียน
+            let trigDetails = [];
+            let expr = norm;
+
+            // จับคู่ฟังก์ชันตรีโกณมิติ
+            const trigRegex = /\b(sin|cos|tan)\s*\(\s*([^)]+)\s*\)/gi;
+            let hasTrig = false;
+
+            expr = expr.replace(trigRegex, (fullMatch, fnName, insideRaw) => {
+                hasTrig = true;
+                const lowerFn = fnName.toLowerCase();
+                const hasDegree = /°|\bdeg\b/i.test(insideRaw);
+                const cleanedInside = insideRaw
+                    .replace(/°|\bdeg\b/gi, '')
+                    .replace(/π|\bpi\b/gi, `(${Math.PI})`);
+
+                const numInside = evalArithmeticExpression(cleanedInside);
+                if (numInside === null) throw new Error('Invalid trig angle');
+
+                const angleRad = hasDegree ? (numInside * Math.PI) / 180 : numInside;
+                const angleDeg = hasDegree ? numInside : (numInside * 180) / Math.PI;
+                const quadrant = getQuadrantInfo(angleDeg);
+
+                let rawVal = 0;
+                if (lowerFn === 'sin') rawVal = Math.sin(angleRad);
+                if (lowerFn === 'cos') rawVal = Math.cos(angleRad);
+                if (lowerFn === 'tan') {
+                    // ตรวจสอบมุมที่ tan ไม่นิยาม เช่น 90°, 270°
+                    const mod180 = ((angleDeg % 180) + 180) % 180;
+                    if (Math.abs(mod180 - 90) < 1e-6) throw new Error('tan undefined');
+                    rawVal = Math.tan(angleRad);
+                }
+
+                // ปัดเศษค่าใกล้ศูนย์ให้เป็น 0 และจับคู่ค่ามาตรฐาน (เช่น 0.5, √2/2, √3/2, 1)
+                const cleanVal = Math.abs(rawVal) < 1e-10 ? 0 : rawVal;
+                const exactLabel = matchStandardTrigExact(lowerFn, angleDeg, cleanVal);
+
+                trigDetails.push({
+                    call: `${lowerFn}(${insideRaw.trim()})`,
+                    angleDeg,
+                    angleRad,
+                    quadrant,
+                    cleanVal,
+                    exactLabel
+                });
+
+                return `(${cleanVal})`;
+            });
+
+            if (!hasTrig) return null;
+
+            const finalNumeric = evalArithmeticExpression(expr.replace(/π|\bpi\b/gi, `(${Math.PI})`));
+            if (finalNumeric === null || !isFinite(finalNumeric)) return null;
+
+            const cleanFinal = Math.abs(finalNumeric) < 1e-10 ? 0 : finalNumeric;
+            const singleExact = trigDetails.length === 1 && trigDetails[0].exactLabel ? trigDetails[0].exactLabel : null;
+            const finalText = singleExact
+                ? `${singleExact} (≈ ${formatNum(cleanFinal)})`
+                : formatNum(cleanFinal);
+
+            const steps = [];
+            if (level === 'short') {
+                steps.push({
+                    title: 'คำนวณค่าอัตราส่วนตรีโกณมิติและประเมินผลลัพธ์',
+                    detail: trigDetails.map(d => `${d.call} = ${d.exactLabel || formatNum(d.cleanVal)}`).join(', ') + ` → ผลลัพธ์: ${finalText}`
+                });
+            } else {
+                trigDetails.forEach((d, idx) => {
+                    steps.push({
+                        title: `ขั้นตอนที่ ${idx + 1}: วิเคราะห์มุมและจตุภาคของ ${d.call}`,
+                        detail: `แปลงมุมเป็น ${formatNum(d.angleDeg)}° (${formatNum(d.angleRad)} เรเดียน) อยู่ใน${d.quadrant} ทำให้ค่าของ ${d.call} คือ ${d.exactLabel ? d.exactLabel + ' ' : ''}(≈ ${formatNum(d.cleanVal)})`
+                    });
+                });
+                steps.push({
+                    title: `ขั้นตอนที่ ${steps.length + 1}: รวมผลลัพธ์ทางคณิตศาสตร์`,
+                    detail: `แทนค่าลงในนิพจน์ "${raw}" ได้คำตอบสุดท้ายคือ ${finalText}`
+                });
+            }
+
+            return {
+                steps,
+                finalAnswer: finalText
+            };
+        }
+
+        // ระบุจตุภาคของมุมองศา
+        function getQuadrantInfo(deg) {
+            const normDeg = ((deg % 360) + 360) % 360;
+            if (Math.abs(normDeg) < 1e-6 || Math.abs(normDeg - 360) < 1e-6) return 'แกน +X (0°/360°)';
+            if (Math.abs(normDeg - 90) < 1e-6) return 'แกน +Y (90°)';
+            if (Math.abs(normDeg - 180) < 1e-6) return 'แกน -X (180°)';
+            if (Math.abs(normDeg - 270) < 1e-6) return 'แกน -Y (270°)';
+            if (normDeg > 0 && normDeg < 90) return 'จตุภาคที่ 1 (Q1)';
+            if (normDeg > 90 && normDeg < 180) return 'จตุภาคที่ 2 (Q2)';
+            if (normDeg > 180 && normDeg < 270) return 'จตุภาคที่ 3 (Q3)';
+            return 'จตุภาคที่ 4 (Q4)';
+        }
+
+        // จับคู่ค่าอัตราส่วนตรีโกณมิติมาตรฐานเพื่อแสดงสัญลักษณ์ที่อ่านง่าย
+        function matchStandardTrigExact(fn, deg, val) {
+            const normDeg = ((deg % 360) + 360) % 360;
+            const table = [
+                { match: Math.abs(val - 0) < 1e-6, label: '0' },
+                { match: Math.abs(val - 0.5) < 1e-6, label: '1/2' },
+                { match: Math.abs(val + 0.5) < 1e-6, label: '-1/2' },
+                { match: Math.abs(val - Math.SQRT2 / 2) < 1e-6, label: '√2/2' },
+                { match: Math.abs(val + Math.SQRT2 / 2) < 1e-6, label: '-√2/2' },
+                { match: Math.abs(val - Math.sqrt(3) / 2) < 1e-6, label: '√3/2' },
+                { match: Math.abs(val + Math.sqrt(3) / 2) < 1e-6, label: '-√3/2' },
+                { match: Math.abs(val - 1) < 1e-6, label: '1' },
+                { match: Math.abs(val + 1) < 1e-6, label: '-1' },
+                { match: fn === 'tan' && Math.abs(val - Math.sqrt(3)) < 1e-6, label: '√3' },
+                { match: fn === 'tan' && Math.abs(val + Math.sqrt(3)) < 1e-6, label: '-√3' },
+                { match: fn === 'tan' && Math.abs(val - 1 / Math.sqrt(3)) < 1e-6, label: '√3/3' },
+                { match: fn === 'tan' && Math.abs(val + 1 / Math.sqrt(3)) < 1e-6, label: '-√3/3' }
+            ];
+
+            if (normDeg >= 0 && normDeg <= 360) {
+                const found = table.find(item => item.match);
+                if (found) return found.label;
+            }
+            return null;
+        }
+
+        // ประเมินนิพจน์เลขคณิตอย่างปลอดภัย
+        function evalArithmeticExpression(expr) {
+            if (!expr || typeof expr !== 'string') return null;
+            const sanitized = expr
+                .replace(/,/g, '')
+                .replace(/×/g, '*')
+                .replace(/÷/g, '/')
+                .replace(/\^/g, '**')
+                .trim();
+
+            if (!/^[0-9+\-*/().*\s]+$/.test(sanitized)) return null;
+
+            try {
+                const res = Function(`"use strict"; return (${sanitized});`)();
+                return typeof res === 'number' && isFinite(res) ? res : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // แก้โจทย์บวก ลบ คูณ หาร และลำดับการคำนวณทีละขั้น (เหมาะกับระดับประถมและเลขคณิตทั่วไป)
+        function solveBasicArithmetic(raw, norm, level) {
+            const cleanExpr = norm.trim();
+            if (!/^[0-9+\-*/().\s]+$/.test(cleanExpr) || !/[+\-*/]/.test(cleanExpr)) {
+                return null;
+            }
+
+            const finalVal = evalArithmeticExpression(cleanExpr);
+            if (finalVal === null) return null;
+
+            const steps = [];
+            let working = cleanExpr.replace(/\s+/g, ' ').trim();
+
+            if (level === 'short') {
+                steps.push({
+                    title: 'คำนวณบวก ลบ คูณ หาร ตามลำดับการดำเนินการ',
+                    detail: `ประเมินนิพจน์ "${raw}" (ทำวงเล็บ → คูณ/หาร → บวก/ลบ) ได้ผลลัพธ์เท่ากับ ${formatNum(finalVal)}`
+                });
+                return { steps, finalAnswer: formatNum(finalVal) };
+            }
+
+            steps.push({
+                title: 'ขั้นตอนที่ 1: ตรวจสอบลำดับการคำนวณ (วงเล็บ → คูณ/หาร → บวก/ลบ)',
+                detail: `โจทย์คือ "${raw}" ให้ทำส่วนที่อยู่ในวงเล็บก่อน จากนั้นคูณหรือหารจากซ้ายไปขวา แล้วจึงบวกหรือลบจากซ้ายไปขวา`
+            });
+
+            // แตกขั้นตอนย่อยทีละการดำเนินการจนกว่าจะเหลือตัวเลขเดียว
+            let guard = 0;
+            while (guard < 15) {
+                guard++;
+                const currentNum = evalArithmeticExpression(working);
+                if (currentNum !== null && Math.abs(currentNum - finalVal) < 1e-9 && !/[+\-*/()]/.test(working.replace(/^[+-]\d+(\.\d+)?$/, ''))) {
+                    break;
+                }
+
+                // 1) ทำนิพจน์เลขคณิตง่ายๆ ภายในวงเล็บก่อน
+                const parenMatch = working.match(/\(([^()]+)\)/);
+                if (parenMatch) {
+                    const innerStep = reduceSingleOperation(parenMatch[1]);
+                    if (innerStep) {
+                        const nextParenContent = innerStep.nextExpr;
+                        const replacedParen = /^[+-]?\d+(\.\d+)?$/.test(nextParenContent)
+                            ? working.replace(parenMatch[0], nextParenContent)
+                            : working.replace(parenMatch[0], `(${nextParenContent})`);
+                        steps.push({
+                            title: `ขั้นตอนที่ ${steps.length + 1}: คำนวณในวงเล็บ (${parenMatch[1].trim()})`,
+                            detail: `${innerStep.explanation} → ได้นิพจน์ใหม่เป็น ${replacedParen}`
+                        });
+                        working = replacedParen;
+                        continue;
+                    }
+                }
+
+                // 2) ทำการคูณหรือหารจากซ้ายไปขวา
+                const opStep = reduceSingleOperation(working);
+                if (opStep) {
+                    steps.push({
+                        title: `ขั้นตอนที่ ${steps.length + 1}: ${opStep.opLabel}`,
+                        detail: `${opStep.explanation} → ได้นิพจน์ใหม่เป็น ${opStep.nextExpr}`
+                    });
+                    working = opStep.nextExpr;
+                    continue;
+                }
+
+                break;
+            }
+
+            steps.push({
+                title: `ขั้นตอนที่ ${steps.length + 1}: สรุปผลลัพธ์สุดท้าย`,
+                detail: `คำนวณครบทุกขั้นตอนจาก "${raw}" ได้ผลลัพธ์สุดท้ายคือ ${formatNum(finalVal)}`
+            });
+
+            return {
+                steps,
+                finalAnswer: formatNum(finalVal)
+            };
+        }
+
+        // ลดทอนการดำเนินการเดียวตามลำดับ คูณ/หาร ก่อน แล้วค่อย บวก/ลบ
+        function reduceSingleOperation(expr) {
+            const s = expr.replace(/\s+/g, '');
+
+            // ค้นหา * หรือ / ตัวแรก
+            const mulDivMatch = s.match(/([+-]?\d+(?:\.\d+)?)([*/])([+-]?\d+(?:\.\d+)?)/);
+            if (mulDivMatch) {
+                const a = parseFloat(mulDivMatch[1]);
+                const op = mulDivMatch[2];
+                const b = parseFloat(mulDivMatch[3]);
+                if (op === '/' && b === 0) return null;
+                const res = op === '*' ? a * b : a / b;
+                const sym = op === '*' ? '×' : '÷';
+                const nextExpr = s.replace(mulDivMatch[0], `${res}`);
+                return {
+                    opLabel: op === '*' ? 'ดำเนินการคูณ' : 'ดำเนินการหาร',
+                    explanation: `${formatNum(a)} ${sym} ${formatNum(b)} = ${formatNum(res)}`,
+                    nextExpr
+                };
+            }
+
+            // ค้นหา + หรือ - ตัวแรก (ไม่นับเครื่องหมายลบหน้าตัวเลขแรกสุด)
+            const addSubMatch = s.match(/([+-]?\d+(?:\.\d+)?)([+-])(\d+(?:\.\d+)?)/);
+            if (addSubMatch) {
+                const a = parseFloat(addSubMatch[1]);
+                const op = addSubMatch[2];
+                const b = parseFloat(addSubMatch[3]);
+                const res = op === '+' ? a + b : a - b;
+                const nextExpr = s.replace(addSubMatch[0], `${res}`);
+                return {
+                    opLabel: op === '+' ? 'ดำเนินการบวก' : 'ดำเนินการลบ',
+                    explanation: `${formatNum(a)} ${op} ${formatNum(b)} = ${formatNum(res)}`,
+                    nextExpr
+                };
+            }
+
+            return null;
+        }
+
+        // แก้โจทย์ลอการิทึม: log_a(b), log10(x), ln(e^n), และสมการลอการิทึมพื้นฐาน
+        function solveLogarithmProblem(raw, norm, level) {
+            // กรณีสมการลอการิทึม เช่น log_2(x) = 5 หรือ log10(x) = 3 หรือ ln(x) = 2
+            const eqBaseMatch = norm.match(/^\s*log_(\d+(\.\d+)?)\s*\(\s*x\s*\)\s*=\s*([+-]?\d+(\.\d+)?)\s*$/i);
+            if (eqBaseMatch) {
+                const base = parseFloat(eqBaseMatch[1]);
+                const rhs = parseFloat(eqBaseMatch[3]);
+                if (base <= 0 || base === 1) return null;
+                const xVal = Math.pow(base, rhs);
+
+                const steps = level === 'short'
+                    ? [{
+                        title: 'แปลงสมการลอการิทึมเป็นเลขยกกำลัง',
+                        detail: `log_${formatNum(base)}(x) = ${formatNum(rhs)} → x = ${formatNum(base)}^${formatNum(rhs)} = ${formatNum(xVal)}`
+                    }]
+                    : [
+                        {
+                            title: 'ขั้นตอนที่ 1: ใช้ความสัมพันธ์ระหว่างลอการิทึมและเลขยกกำลัง',
+                            detail: `จาก log_a(y) = k จะได้ y = a^k ดังนั้นจาก log_${formatNum(base)}(x) = ${formatNum(rhs)} จะได้ x = ${formatNum(base)}^${formatNum(rhs)}`
+                        },
+                        {
+                            title: 'ขั้นตอนที่ 2: คำนวณค่าเลขยกกำลังเพื่อหาค่า x',
+                            detail: `x = ${formatNum(base)}^${formatNum(rhs)} = ${formatNum(xVal)}`
+                        }
+                    ];
+
+                return { steps, finalAnswer: `x = ${formatNum(xVal)}` };
+            }
+
+            const eqLog10Match = norm.match(/^\s*log(?:10)?\s*\(\s*x\s*\)\s*=\s*([+-]?\d+(\.\d+)?)\s*$/i);
+            if (eqLog10Match) {
+                const rhs = parseFloat(eqLog10Match[1]);
+                const xVal = Math.pow(10, rhs);
+                const steps = level === 'short'
+                    ? [{ title: 'แก้สมการลอการิทึมฐาน 10', detail: `x = 10^${formatNum(rhs)} = ${formatNum(xVal)}` }]
+                    : [
+                        { title: 'ขั้นตอนที่ 1: แปลงลอการิทึมฐาน 10 เป็นเลขยกกำลัง', detail: `log₁₀(x) = ${formatNum(rhs)} → x = 10^${formatNum(rhs)}` },
+                        { title: 'ขั้นตอนที่ 2: คำนวณค่า x', detail: `x = 10^${formatNum(rhs)} = ${formatNum(xVal)}` }
+                    ];
+                return { steps, finalAnswer: `x = ${formatNum(xVal)}` };
+            }
+
+            const eqLnMatch = norm.match(/^\s*ln\s*\(\s*x\s*\)\s*=\s*([+-]?\d+(\.\d+)?)\s*$/i);
+            if (eqLnMatch) {
+                const rhs = parseFloat(eqLnMatch[1]);
+                const xVal = Math.pow(Math.E, rhs);
+                const steps = level === 'short'
+                    ? [{ title: 'แก้สมการลอการิทึมธรรมชาติ (ฐาน e)', detail: `x = e^${formatNum(rhs)} ≈ ${formatNum(xVal)}` }]
+                    : [
+                        { title: 'ขั้นตอนที่ 1: แปลง ln(x) เป็นเลขยกกำลังฐาน e', detail: `ln(x) = ${formatNum(rhs)} → x = e^${formatNum(rhs)}` },
+                        { title: 'ขั้นตอนที่ 2: ประเมินค่า x', detail: `e^${formatNum(rhs)} ≈ ${formatNum(xVal)}` }
+                    ];
+                return { steps, finalAnswer: `x ≈ ${formatNum(xVal)}` };
+            }
+
+            // ประเมินนิพจน์ลอการิทึม เช่น log_2(8) + log_3(81), log10(1000) + ln(e^4)
+            let expr = norm;
+            let hasLog = false;
+            const logDetails = [];
+
+            // แทนค่า ln(e^n)
+            expr = expr.replace(/\bln\s*\(\s*e\s*\^\s*(\(([^)]+)\)|([+-]?\d+(\.\d+)?))\s*\)/gi, (_, __, pExp, sExp) => {
+                hasLog = true;
+                const expStr = (pExp || sExp || '').trim();
+                const nVal = evalArithmeticExpression(expStr);
+                if (nVal === null) throw new Error('Invalid ln(e^n)');
+                logDetails.push({
+                    term: `ln(e^${expStr})`,
+                    explain: `ใช้สมบัติ ln(e^n) = n ได้ค่าเท่ากับ ${formatNum(nVal)}`,
+                    value: nVal
+                });
+                return `(${nVal})`;
+            });
+
+            // แทนค่า ln(x) ทั่วไป
+            expr = expr.replace(/\bln\s*\(\s*([^)]+)\s*\)/gi, (_, inner) => {
+                hasLog = true;
+                const val = evalArithmeticExpression(inner.replace(/\be\b/gi, `(${Math.E})`));
+                if (val === null || val <= 0) throw new Error('Invalid ln arg');
+                const ans = Math.log(val);
+                logDetails.push({
+                    term: `ln(${inner.trim()})`,
+                    explain: `ln(${formatNum(val)}) ≈ ${formatNum(ans)}`,
+                    value: ans
+                });
+                return `(${ans})`;
+            });
+
+            // แทนค่า log_base(arg)
+            expr = expr.replace(/\blog_(\d+(\.\d+)?)\s*\(\s*([^)]+)\s*\)/gi, (_, baseStr, __, argStr) => {
+                hasLog = true;
+                const base = parseFloat(baseStr);
+                const argVal = evalArithmeticExpression(argStr);
+                if (base <= 0 || base === 1 || argVal === null || argVal <= 0) throw new Error('Invalid log_a(b)');
+
+                const exactExp = findExactPowerExponent(base, argVal);
+                const val = exactExp !== null ? exactExp : Math.log(argVal) / Math.log(base);
+                logDetails.push({
+                    term: `log_${baseStr}(${argStr.trim()})`,
+                    explain: exactExp !== null
+                        ? `เนื่องจาก ${formatNum(base)}^${formatNum(exactExp)} = ${formatNum(argVal)} จึงได้ ${formatNum(val)}`
+                        : `log_${formatNum(base)}(${formatNum(argVal)}) ≈ ${formatNum(val)}`,
+                    value: val
+                });
+                return `(${val})`;
+            });
+
+            // แทนค่า log10(arg) หรือ log(arg) ฐาน 10
+            expr = expr.replace(/\blog(?:10)?\s*\(\s*([^)]+)\s*\)/gi, (_, argStr) => {
+                hasLog = true;
+                const argVal = evalArithmeticExpression(argStr);
+                if (argVal === null || argVal <= 0) throw new Error('Invalid log10 arg');
+                const exactExp = findExactPowerExponent(10, argVal);
+                const val = exactExp !== null ? exactExp : Math.log10(argVal);
+                logDetails.push({
+                    term: `log₁₀(${argStr.trim()})`,
+                    explain: exactExp !== null
+                        ? `เนื่องจาก 10^${formatNum(exactExp)} = ${formatNum(argVal)} จึงได้ ${formatNum(val)}`
+                        : `log₁₀(${formatNum(argVal)}) ≈ ${formatNum(val)}`,
+                    value: val
+                });
+                return `(${val})`;
+            });
+
+            if (!hasLog) return null;
+
+            const totalVal = evalArithmeticExpression(expr);
+            if (totalVal === null || !isFinite(totalVal)) return null;
+
+            const steps = [];
+            if (level === 'short') {
+                steps.push({
+                    title: 'คำนวณค่าลอการิทึมและรวมผลลัพธ์',
+                    detail: `${logDetails.map(d => `${d.term} = ${formatNum(d.value)}`).join(', ')} → ผลลัพธ์: ${formatNum(totalVal)}`
+                });
+            } else {
+                logDetails.forEach((d, idx) => {
+                    steps.push({
+                        title: `ขั้นตอนที่ ${idx + 1}: หาค่าพจน์ ${d.term}`,
+                        detail: d.explain
+                    });
+                });
+                steps.push({
+                    title: `ขั้นตอนที่ ${steps.length + 1}: นำค่าทั้งหมดมารวมกัน`,
+                    detail: `แทนค่ากลับลงในโจทย์ "${raw}" ได้คำตอบสุดท้ายคือ ${formatNum(totalVal)}`
+                });
+            }
+
+            return {
+                steps,
+                finalAnswer: formatNum(totalVal)
+            };
+        }
+
+        // ค้นหาเลขชี้กำลังแบบจำนวนเต็มหรือครึ่ง/หนึ่งในสามอย่างง่ายที่ทำให้ base^k = target
+        function findExactPowerExponent(base, target) {
+            if (base <= 0 || base === 1 || target <= 0) return null;
+            for (let k = -8; k <= 12; k++) {
+                if (Math.abs(Math.pow(base, k) - target) < 1e-9) return k;
+            }
+            const halfCandidates = [-1.5, -0.5, 0.5, 1.5];
+            for (const k of halfCandidates) {
+                if (Math.abs(Math.pow(base, k) - target) < 1e-7) return k;
+            }
+            return null;
+        }
+
+        // แก้โจทย์สแควร์รูทและเลขยกกำลังแบบละเอียดทีละพจน์ (รองรับผสม +, -, *, /, √, ^ และตรวจยืนยันกับ Math.js)
+        function solveRootsAndPowers(raw, norm, level) {
+            // ตรวจสอบว่านิพจน์นี้มีรากที่สองหรือเลขยกกำลังเป็นองค์ประกอบหลักหรือไม่
+            const hasRootOrPower = /√|\bsqrt\b|\^/i.test(norm);
+            if (!hasRootOrPower) return null;
+
+            // แปลงนิพจน์ให้อยู่ในรูปที่ประเมินได้ทั้งใน JS และ Math.js
+            const jsExpr = norm
+                .replace(/sqrt\s*\(([^)]+)\)/gi, (_, inner) => `Math.sqrt(${inner})`)
+                .replace(/√\s*\(([^)]+)\)/g, (_, inner) => `Math.sqrt(${inner})`)
+                .replace(/√\s*(\d+(\.\d+)?)/g, (_, num) => `Math.sqrt(${num})`)
+                .replace(/(\d+(\.\d+)?)\s*\^\s*\(\s*([^)]+)\s*\)/g, (_, base, __, exp) => `Math.pow(${base},(${exp}))`)
+                .replace(/(\d+(\.\d+)?)\s*\^\s*([+-]?\d+(\.\d+)?)/g, (_, base, __, exp) => `Math.pow(${base},${exp})`);
+
+            if (!/^[0-9+\-*/().\sMathSqrtPow]+$/.test(jsExpr)) return null;
+
+            let value = Function(`"use strict"; return (${jsExpr});`)();
+            if (typeof value !== 'number' || !isFinite(value)) return null;
+
+            // ตรวจยืนยันผลลัพธ์ด้วย Math.js Engine หากโหลดสำเร็จ
+            let usedMathJs = false;
+            if (typeof math !== 'undefined') {
+                try {
+                    const preparedForMathJs = prepareMathJsExpression(raw);
+                    const engineVal = math.evaluate(preparedForMathJs);
+                    if (typeof engineVal === 'number' && isFinite(engineVal)) {
+                        value = engineVal;
+                        usedMathJs = true;
+                    }
+                } catch (e) {
+                    // ใช้ค่าที่คำนวณได้จาก JS ต่อโดยไม่หยุดการทำงาน
+                }
+            }
+
+            // แยกพจน์ระดับบนสุดตามตัวดำเนินการบวกและลบ (+ / -) ที่อยู่นอกวงเล็บ
+            const additiveParts = splitTopLevelAdditive(norm);
+
+            // วิเคราะห์รายละเอียดของแต่ละหน่วยย่อย (รากที่สอง / เลขยกกำลังฐานเดียวกัน / เลขยกกำลังเดี่ยว)
+            const rootItems = [...norm.matchAll(/(?:√\s*(\d+(\.\d+)?)|sqrt\s*\(\s*([^)]+)\s*\))/gi)].map(m => {
+                const rawInside = (m[1] || m[3] || '').trim();
+                const numVal = evalArithmeticExpression(rawInside);
+                const rootVal = numVal !== null && numVal >= 0 ? Math.sqrt(numVal) : null;
+                const simplifiedRadical = formatSimplifiedRadical(numVal);
+                return {
+                    expression: m[0].trim(),
+                    numVal,
+                    rootVal,
+                    simplifiedRadical
+                };
+            });
+
+            // ตรวจจับกฎการหาร/คูณเลขยกกำลังฐานเดียวกัน เช่น 5^6 / 5^4 หรือ 2^3 * 2^2
+            const sameBaseQuotientMatches = [...norm.matchAll(/(\d+(\.\d+)?)\s*\^\s*([+-]?\d+(\.\d+)?)\s*\/\s*\1\s*\^\s*([+-]?\d+(\.\d+)?)/g)];
+            const sameBaseProductMatches = [...norm.matchAll(/(\d+(\.\d+)?)\s*\^\s*([+-]?\d+(\.\d+)?)\s*\*\s*\1\s*\^\s*([+-]?\d+(\.\d+)?)/g)];
+
+            const coveredPowerSpans = new Set();
+            const powerItems = [];
+
+            sameBaseQuotientMatches.forEach(m => {
+                const base = parseFloat(m[1]);
+                const exp1 = parseFloat(m[3]);
+                const exp2 = parseFloat(m[5]);
+                const diffExp = exp1 - exp2;
+                const resultVal = Math.pow(base, diffExp);
+                powerItems.push({
+                    kind: 'quotient_rule',
+                    expression: m[0].trim(),
+                    base,
+                    exp1,
+                    exp2,
+                    diffExp,
+                    resultVal
+                });
+            });
+
+            sameBaseProductMatches.forEach(m => {
+                const base = parseFloat(m[1]);
+                const exp1 = parseFloat(m[3]);
+                const exp2 = parseFloat(m[5]);
+                const sumExp = exp1 + exp2;
+                const resultVal = Math.pow(base, sumExp);
+                powerItems.push({
+                    kind: 'product_rule',
+                    expression: m[0].trim(),
+                    base,
+                    exp1,
+                    exp2,
+                    sumExp,
+                    resultVal
+                });
+            });
+
+            // เก็บเลขยกกำลังเดี่ยวที่ไม่ได้อยู่ในกฎฐานเดียวกันข้างต้น
+            const singlePowerMatches = [...norm.matchAll(/(\d+(\.\d+)?)\s*\^\s*(\(([^)]+)\)|([+-]?\d+(\.\d+)?))/g)];
+            singlePowerMatches.forEach(m => {
+                const fullMatch = m[0].trim();
+                const inQuotient = sameBaseQuotientMatches.some(q => q[0].includes(fullMatch));
+                const inProduct = sameBaseProductMatches.some(p => p[0].includes(fullMatch));
+                if (inQuotient || inProduct) return;
+
+                const base = parseFloat(m[1]);
+                const expStr = (m[4] || m[5] || '').trim();
+                const expVal = evalArithmeticExpression(expStr);
+                if (expVal !== null) {
+                    const key = `${fullMatch}-${m.index}`;
+                    if (!coveredPowerSpans.has(key)) {
+                        coveredPowerSpans.add(key);
+                        const powVal = Math.pow(base, expVal);
+                        const expandedSeq = (Number.isInteger(expVal) && expVal > 1 && expVal <= 6)
+                            ? Array(expVal).fill(formatNum(base)).join(' × ')
+                            : null;
+                        powerItems.push({
+                            kind: 'single_power',
+                            expression: fullMatch,
+                            base,
+                            expStr,
+                            expVal,
+                            expandedSeq,
+                            resultVal: powVal
+                        });
+                    }
+                }
+            });
+
+            const steps = [];
+
+            if (level === 'short') {
+                const partSummaries = [];
+                if (rootItems.length > 0) {
+                    partSummaries.push(rootItems.map(r => `${r.expression} = ${r.simplifiedRadical || formatNum(r.rootVal)}`).join(', '));
+                }
+                if (powerItems.length > 0) {
+                    partSummaries.push(powerItems.map(p => {
+                        if (p.kind === 'quotient_rule') {
+                            return `${p.expression} = ${formatNum(p.base)}^(${formatNum(p.exp1)}-${formatNum(p.exp2)}) = ${formatNum(p.base)}^${formatNum(p.diffExp)} = ${formatNum(p.resultVal)}`;
+                        }
+                        if (p.kind === 'product_rule') {
+                            return `${p.expression} = ${formatNum(p.base)}^(${formatNum(p.exp1)}+${formatNum(p.exp2)}) = ${formatNum(p.base)}^${formatNum(p.sumExp)} = ${formatNum(p.resultVal)}`;
+                        }
+                        return `${p.expression} = ${formatNum(p.resultVal)}`;
+                    }).join(', '));
+                }
+
+                steps.push({
+                    title: 'หาค่าแต่ละพจน์และคำนวณตามลำดับการดำเนินการ',
+                    detail: `${partSummaries.join(' | ')} → รวมผลลัพธ์จาก "${raw}" ได้ ${formatNum(value)}`
+                });
+            } else {
+                // ขั้นที่ 1: วิเคราะห์โครงสร้างพจน์และลำดับการคำนวณ (PEMDAS / BODMAS)
+                const topTermList = additiveParts.length > 1
+                    ? additiveParts.map(p => `"${p.sign === '-' ? '- ' + p.term : p.term}"`).join(' และ ')
+                    : `"${raw}"`;
+
+                steps.push({
+                    title: 'ขั้นตอนที่ 1: แยกพจน์และกำหนดลำดับการคำนวณ',
+                    detail: `จากโจทย์ "${raw}" ประกอบด้วยพจน์หลัก ${topTermList} ตามลำดับการคำนวณทางคณิตศาสตร์ (PEMDAS/BODMAS) ให้คำนวณวงเล็บ เลขยกกำลัง และรากที่สองก่อน แล้วจึงคูณ/หาร และบวก/ลบ ตามลำดับ`
+                });
+
+                // ขั้นที่ 2: แสดงวิธีหาค่ารากที่สองแต่ละพจน์
+                if (rootItems.length > 0) {
+                    const rootLines = rootItems.map(r => {
+                        if (r.rootVal !== null && Number.isInteger(r.rootVal)) {
+                            return `${r.expression}: เนื่องจาก (${formatNum(r.rootVal)})² = ${formatNum(r.numVal)} จึงถอดรากได้ ${formatNum(r.rootVal)}`;
+                        }
+                        if (r.simplifiedRadical && r.simplifiedRadical !== formatNum(r.rootVal)) {
+                            return `${r.expression}: จัดรูปได้ ${r.simplifiedRadical} (ค่าประมาณ ${formatNum(r.rootVal)})`;
+                        }
+                        return `${r.expression}: คำนวณค่ารากที่สองได้ประมาณ ${formatNum(r.rootVal)}`;
+                    });
+
+                    steps.push({
+                        title: `ขั้นตอนที่ ${steps.length + 1}: หาค่ารากที่สอง (Square Root) แต่ละพจน์`,
+                        detail: rootLines.join(' ; ')
+                    });
+                }
+
+                // ขั้นที่ 3: แสดงวิธีหาค่าเลขยกกำลังและกฎเลขยกกำลัง
+                if (powerItems.length > 0) {
+                    const powerLines = powerItems.map(p => {
+                        if (p.kind === 'quotient_rule') {
+                            return `${p.expression}: ใช้กฎการหารเลขยกกำลังฐานเดียวกัน (a^m ÷ a^n = a^(m-n)) ได้ ${formatNum(p.base)}^(${formatNum(p.exp1)} - ${formatNum(p.exp2)}) = ${formatNum(p.base)}^${formatNum(p.diffExp)} = ${formatNum(p.resultVal)}`;
+                        }
+                        if (p.kind === 'product_rule') {
+                            return `${p.expression}: ใช้กฎการคูณเลขยกกำลังฐานเดียวกัน (a^m × a^n = a^(m+n)) ได้ ${formatNum(p.base)}^(${formatNum(p.exp1)} + ${formatNum(p.exp2)}) = ${formatNum(p.base)}^${formatNum(p.sumExp)} = ${formatNum(p.resultVal)}`;
+                        }
+                        if (p.expandedSeq) {
+                            return `${p.expression} = ${p.expandedSeq} = ${formatNum(p.resultVal)}`;
+                        }
+                        return `${p.expression} = ${formatNum(p.resultVal)}`;
+                    });
+
+                    steps.push({
+                        title: `ขั้นตอนที่ ${steps.length + 1}: คำนวณเลขยกกำลังและใช้กฎเลขยกกำลัง`,
+                        detail: powerLines.join(' ; ')
+                    });
+                }
+
+                // ขั้นที่ 4: แทนค่ากลับและรวมผลลัพธ์ตามลำดับคูณ/หาร และบวก/ลบ
+                const substitutedPreview = buildSubstitutedPreview(norm, rootItems, powerItems);
+                steps.push({
+                    title: `ขั้นตอนที่ ${steps.length + 1}: แทนค่ากลับและดำเนินการคูณ/หาร แล้วบวก/ลบ`,
+                    detail: `เมื่อแทนค่าแต่ละส่วนกลับลงในโจทย์จะได้ ${substitutedPreview} เมื่อคำนวณตามลำดับการดำเนินการจนครบจะได้ผลลัพธ์สุดท้ายคือ ${formatNum(value)}`
+                });
+            }
+
+            return {
+                steps,
+                finalAnswer: formatNum(value),
+                usedMathJs
+            };
+        }
+
+        // แยกนิพจน์ระดับบนสุดตามเครื่องหมาย + และ - ที่อยู่นอกวงเล็บ
+        function splitTopLevelAdditive(expr) {
+            const parts = [];
+            let depth = 0;
+            let current = '';
+            let currentSign = '+';
+
+            for (let i = 0; i < expr.length; i++) {
+                const ch = expr[i];
+                if (ch === '(') {
+                    depth++;
+                    current += ch;
+                } else if (ch === ')') {
+                    depth = Math.max(0, depth - 1);
+                    current += ch;
+                } else if (depth === 0 && (ch === '+' || ch === '-') && current.trim().length > 0) {
+                    parts.push({ sign: currentSign, term: current.trim() });
+                    currentSign = ch;
+                    current = '';
+                } else {
+                    if (depth === 0 && current.trim().length === 0 && (ch === '+' || ch === '-')) {
+                        currentSign = ch;
+                    } else {
+                        current += ch;
+                    }
+                }
+            }
+
+            if (current.trim().length > 0) {
+                parts.push({ sign: currentSign, term: current.trim() });
+            }
+
+            return parts;
+        }
+
+        // จัดรูปสแควร์รูทอย่างง่าย a√b หากถอดตัวประกอบกำลังสองสมบูรณ์ได้
+        function formatSimplifiedRadical(n) {
+            if (typeof n !== 'number' || isNaN(n) || n < 0) return null;
+            const root = Math.sqrt(n);
+            if (Number.isInteger(root)) return formatNum(root);
+
+            let outside = 1;
+            let inside = Math.round(n);
+            if (Math.abs(n - inside) < 1e-9 && inside > 1) {
+                for (let d = Math.floor(Math.sqrt(inside)); d >= 2; d--) {
+                    const sq = d * d;
+                    if (inside % sq === 0) {
+                        outside = d;
+                        inside = inside / sq;
+                        break;
+                    }
+                }
+                if (outside > 1) {
+                    return inside === 1 ? `${outside}` : `${outside}√${inside}`;
+                }
+            }
+            return formatNum(root);
+        }
+
+        // สร้างข้อความแสดงการแทนค่าพจน์ย่อยก่อนรวมผลลัพธ์สุดท้าย
+        function buildSubstitutedPreview(norm, rootItems, powerItems) {
+            let preview = norm;
+
+            // แทนที่กลุ่มฐานเดียวกันก่อนเพื่อให้อ่านง่าย
+            powerItems.forEach(p => {
+                if (p.kind === 'quotient_rule' || p.kind === 'product_rule') {
+                    preview = preview.replace(p.expression, `(${formatNum(p.resultVal)})`);
+                }
+            });
+
+            // แทนที่เลขยกกำลังเดี่ยว
+            powerItems.forEach(p => {
+                if (p.kind === 'single_power' && preview.includes(p.expression)) {
+                    preview = preview.replace(p.expression, formatNum(p.resultVal));
+                }
+            });
+
+            // แทนที่รากที่สอง
+            rootItems.forEach(r => {
+                if (r.rootVal !== null && preview.includes(r.expression)) {
+                    preview = preview.replace(r.expression, formatNum(r.rootVal));
+                }
+            });
+
+            return preview;
+        }
+
+        // แก้สมการเชิงเส้นตัวแปรเดียวรูปแบบ ax + b = c หรือ 2(x + 3) = 16 หรือ 5x - 4 = 2x + 11
+        function solveLinearEquation(raw, norm, level) {
+            const parts = norm.split('=');
+            if (parts.length !== 2) return null;
+
+            // กระจายวงเล็บแบบง่าย เช่น 2(x + 3)
+            const expandSide = (side) => {
+                return side.replace(/(\d*\.?\d*)\s*\(\s*([^)]+)\s*\)/g, (_, coeff, inside) => {
+                    const k = coeff === '' || coeff === '+' ? 1 : coeff === '-' ? -1 : parseFloat(coeff);
+                    const terms = inside.replace(/\s+/g, '').replace(/-/g, '+-').split('+').filter(Boolean);
+                    const expanded = terms.map(t => {
+                        if (/x/i.test(t)) {
+                            const m = t.replace(/x/i, '');
+                            const c = m === '' || m === '+' ? 1 : m === '-' ? -1 : parseFloat(m);
+                            const prod = k * c;
+                            return `${prod >= 0 ? '+' : ''}${prod}x`;
+                        } else {
+                            const val = k * parseFloat(t);
+                            return `${val >= 0 ? '+' : ''}${val}`;
+                        }
+                    }).join('');
+                    return expanded;
+                });
+            };
+
+            const leftExp = expandSide(parts[0]);
+            const rightExp = expandSide(parts[1]);
+
+            // แยกสัมประสิทธิ์ของ x และค่าคงที่ทั้งสองข้าง
+            const parseLinearSide = (expr) => {
+                let xCoeff = 0;
+                let constant = 0;
+                const cleaned = expr.replace(/\s+/g, '').replace(/-/g, '+-');
+                const tokens = cleaned.split('+').filter(Boolean);
+                for (const tok of tokens) {
+                    if (/x/i.test(tok)) {
+                        const rawC = tok.replace(/x/i, '');
+                        const c = rawC === '' || rawC === '+' ? 1 : rawC === '-' ? -1 : parseFloat(rawC);
+                        if (isNaN(c)) return null;
+                        xCoeff += c;
+                    } else {
+                        const v = parseFloat(tok);
+                        if (isNaN(v)) return null;
+                        constant += v;
+                    }
+                }
+                return { xCoeff, constant };
+            };
+
+            const L = parseLinearSide(leftExp);
+            const R = parseLinearSide(rightExp);
+            if (!L || !R) return null;
+
+            // ย้ายข้าง: (L.xCoeff - R.xCoeff)x = R.constant - L.constant
+            const finalXCoeff = L.xCoeff - R.xCoeff;
+            const finalConst = R.constant - L.constant;
+
+            if (Math.abs(finalXCoeff) < 1e-12) return null;
+            const xVal = finalConst / finalXCoeff;
+
+            const steps = [];
+            if (level === 'short') {
+                steps.push({
+                    title: 'ย้ายข้างจัดรูปสมการและหาค่า x',
+                    detail: `จัดรูปสมการ ${raw} จะได้ ${formatNum(finalXCoeff)}x = ${formatNum(finalConst)} ดังนั้น x = ${formatNum(xVal)}`
+                });
+            } else {
+                steps.push({
+                    title: 'ขั้นตอนที่ 1: จัดรูปสมการเริ่มต้น',
+                    detail: `สมการตั้งต้นคือ ${raw} (จัดรูปพจน์เบื้องต้นได้ ${formatNum(L.xCoeff)}x ${L.constant >= 0 ? '+ ' + formatNum(L.constant) : '- ' + formatNum(Math.abs(L.constant))} = ${formatNum(R.xCoeff)}x ${R.constant >= 0 ? '+ ' + formatNum(R.constant) : '- ' + formatNum(Math.abs(R.constant))})`
+                });
+                steps.push({
+                    title: 'ขั้นตอนที่ 2: รวมพจน์ที่มีตัวแปร x และย้ายค่าคงที่',
+                    detail: `ย้ายพจน์ x มาไว้ฝั่งเดียวกันและย้ายตัวเลขไปอีกฝั่ง ได้ ${formatNum(finalXCoeff)}x = ${formatNum(finalConst)}`
+                });
+                steps.push({
+                    title: 'ขั้นตอนที่ 3: หารด้วยสัมประสิทธิ์หน้า x',
+                    detail: `นำ ${formatNum(finalXCoeff)} ไปหารทั้งสองข้าง: x = ${formatNum(finalConst)} ÷ ${formatNum(finalXCoeff)} = ${formatNum(xVal)}`
+                });
+            }
+
+            return {
+                steps,
+                finalAnswer: `x = ${formatNum(xVal)}`
+            };
+        }
+
+        // แก้สมการกำลังสอง ax^2 + bx + c = 0
+        function solveQuadraticEquation(raw, norm, level) {
+            const parts = norm.split('=');
+            if (parts.length !== 2) return null;
+
+            // ย้ายทุกพจน์มาฝั่งซ้าย
+            const combineSide = (expr, signMultiplier = 1) => {
+                let a = 0, b = 0, c = 0;
+                const cleaned = expr.replace(/\s+/g, '').replace(/-/g, '+-');
+                const tokens = cleaned.split('+').filter(Boolean);
+                for (const tok of tokens) {
+                    if (/x\s*\^\s*2/i.test(tok)) {
+                        const rawA = tok.replace(/x\s*\^\s*2/i, '');
+                        const val = rawA === '' || rawA === '+' ? 1 : rawA === '-' ? -1 : parseFloat(rawA);
+                        if (isNaN(val)) return null;
+                        a += val * signMultiplier;
+                    } else if (/x/i.test(tok)) {
+                        const rawB = tok.replace(/x/i, '');
+                        const val = rawB === '' || rawB === '+' ? 1 : rawB === '-' ? -1 : parseFloat(rawB);
+                        if (isNaN(val)) return null;
+                        b += val * signMultiplier;
+                    } else {
+                        const val = parseFloat(tok);
+                        if (isNaN(val)) return null;
+                        c += val * signMultiplier;
+                    }
+                }
+                return { a, b, c };
+            };
+
+            const left = combineSide(parts[0], 1);
+            const right = combineSide(parts[1], -1);
+            if (!left || !right) return null;
+
+            const a = left.a + right.a;
+            const b = left.b + right.b;
+            const c = left.c + right.c;
+
+            if (Math.abs(a) < 1e-12) return null;
+
+            const disc = b * b - 4 * a * c;
+            if (disc < 0) {
+                return {
+                    steps: [
+                        {
+                            title: 'ตรวจสอบค่า discriminant (b² - 4ac)',
+                            detail: `จากสมการ ${formatNum(a)}x² + ${formatNum(b)}x + ${formatNum(c)} = 0 ได้ b² - 4ac = ${formatNum(disc)} ซึ่งน้อยกว่า 0`
+                        }
+                    ],
+                    finalAnswer: 'ไม่มีคำตอบในระบบจำนวนจริง (รากเป็นจำนวนเชิงซ้อน)'
+                };
+            }
+
+            const sqrtDisc = Math.sqrt(disc);
+            const x1 = (-b + sqrtDisc) / (2 * a);
+            const x2 = (-b - sqrtDisc) / (2 * a);
+
+            const ansText = Math.abs(x1 - x2) < 1e-9
+                ? `x = ${formatNum(x1)}`
+                : `x = ${formatNum(x1)} หรือ x = ${formatNum(x2)}`;
+
+            const steps = [];
+            if (level === 'short') {
+                steps.push({
+                    title: 'แก้สมการกำลังสองด้วยสูตร x = (-b ± √(b² - 4ac)) / 2a',
+                    detail: `เมื่อ a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)} ได้คำตอบคือ ${ansText}`
+                });
+            } else {
+                steps.push({
+                    title: 'ขั้นตอนที่ 1: จัดรูปสมการให้อยู่ในรูปมาตรฐาน ax² + bx + c = 0',
+                    detail: `จะได้ a = ${formatNum(a)}, b = ${formatNum(b)}, c = ${formatNum(c)}`
+                });
+                steps.push({
+                    title: 'ขั้นตอนที่ 2: คำนวณค่าในรากที่สอง (Δ = b² - 4ac)',
+                    detail: `Δ = (${formatNum(b)})² - 4(${formatNum(a)})(${formatNum(c)}) = ${formatNum(disc)} → √Δ = ${formatNum(sqrtDisc)}`
+                });
+                steps.push({
+                    title: 'ขั้นตอนที่ 3: แทนค่าในสูตรกำลังสองเพื่อหาค่า x',
+                    detail: `x₁ = (${formatNum(-b)} + ${formatNum(sqrtDisc)}) ÷ ${formatNum(2 * a)} = ${formatNum(x1)} และ x₂ = (${formatNum(-b)} - ${formatNum(sqrtDisc)}) ÷ ${formatNum(2 * a)} = ${formatNum(x2)}`
+                });
+            }
+
+            return {
+                steps,
+                finalAnswer: ansText
+            };
+        }
+
+        // แก้โจทย์ร้อยละและอัตราส่วน
+        function solvePercentOrRatio(raw, norm, level) {
+            // รูปแบบ 1: "25% ของ 480"
+            const pctOfMatch = norm.match(/(\d+(\.\d+)?)\s*%\s*ของ\s*(\d+(\.\d+)?)/);
+            if (pctOfMatch) {
+                const pct = parseFloat(pctOfMatch[1]);
+                const base = parseFloat(pctOfMatch[3]);
+                const ans = (pct / 100) * base;
+
+                const steps = level === 'short'
+                    ? [{ title: 'คำนวณร้อยละของจำนวน', detail: `(${pct} ÷ 100) × ${formatNum(base)} = ${formatNum(ans)}` }]
+                    : [
+                        { title: 'ขั้นตอนที่ 1: แปลงร้อยละให้อยู่ในรูปเศษส่วนหรือทศนิยม', detail: `${pct}% = ${pct}/100 = ${formatNum(pct / 100)}` },
+                        { title: 'ขั้นตอนที่ 2: คูณกับจำนวนตั้งต้น', detail: `${formatNum(pct / 100)} × ${formatNum(base)} = ${formatNum(ans)}` }
+                    ];
+
+                return { steps, finalAnswer: formatNum(ans) };
+            }
+
+            // รูปแบบ 2: "สินค้า 1,200 บาท ลด 15%"
+            const discountMatch = norm.match(/(\d+(\.\d+)?)\s*.*ลด\s*(\d+(\.\d+)?)\s*%/);
+            if (discountMatch) {
+                const price = parseFloat(discountMatch[1]);
+                const discPct = parseFloat(discountMatch[3]);
+                const discountAmt = (discPct / 100) * price;
+                const netPrice = price - discountAmt;
+
+                const steps = level === 'short'
+                    ? [{ title: 'หามูลค่าส่วนลดและราคาสุทธิ', detail: `ลด ${discPct}% คิดเป็น ${formatNum(discountAmt)} คงเหลือ ${formatNum(netPrice)}` }]
+                    : [
+                        { title: 'ขั้นตอนที่ 1: คำนวณจำนวนเงินที่ลด', detail: `ส่วนลด = (${discPct} ÷ 100) × ${formatNum(price)} = ${formatNum(discountAmt)}` },
+                        { title: 'ขั้นตอนที่ 2: หักส่วนลดออกจากราคาเดิม', detail: `ราคาสุทธิ = ${formatNum(price)} - ${formatNum(discountAmt)} = ${formatNum(netPrice)}` }
+                    ];
+
+                return { steps, finalAnswer: `${formatNum(netPrice)} (ลด ${formatNum(discountAmt)})` };
+            }
+
+            // รูปแบบ 3: "อัตราส่วน 24 : 36"
+            const ratioMatch = norm.match(/(\d+(\.\d+)?)\s*:\s*(\d+(\.\d+)?)/);
+            if (ratioMatch) {
+                const a = Math.round(parseFloat(ratioMatch[1]));
+                const b = Math.round(parseFloat(ratioMatch[3]));
+                if (b === 0) return null;
+                const divisor = gcd(a, b);
+                const sa = a / divisor;
+                const sb = b / divisor;
+
+                const steps = level === 'short'
+                    ? [{ title: 'ทอนอัตราส่วนให้อยู่ในรูปอย่างง่าย', detail: `นำ ห.ร.ม. (${divisor}) หารทั้งสองข้าง ได้ ${sa} : ${sb}` }]
+                    : [
+                        { title: 'ขั้นตอนที่ 1: หาตัวหารร่วมมาก (ห.ร.ม.) ของ ${a} และ ${b}', detail: `ห.ร.ม. ของ ${a} และ ${b} คือ ${divisor}` },
+                        { title: 'ขั้นตอนที่ 2: นำ ห.ร.ม. หารแต่ละจำนวนในอัตราส่วน', detail: `(${a} ÷ ${divisor}) : (${b} ÷ ${divisor}) = ${sa} : ${sb}` }
+                    ];
+
+                return { steps, finalAnswer: `${sa} : ${sb}` };
+            }
+
+            return null;
+        }
+
+        // ฟังก์ชันช่วยคำนวณ ห.ร.ม. และจัดรูปแบบตัวเลข
+        function gcd(a, b) {
+            let x = Math.abs(a), y = Math.abs(b);
+            while (y !== 0) {
+                const t = y;
+                y = x % y;
+                x = t;
+            }
+            return x || 1;
+        }
+
+        function formatNum(num) {
+            if (!isFinite(num)) return String(num);
+            const rounded = Math.round(num * 10000) / 10000;
+            return Number.isInteger(rounded) ? rounded.toLocaleString() : rounded.toLocaleString(undefined, { maximumFractionDigits: 4 });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 5. แสดงผลวิธีทำบนหน้าจอ
+        function renderSolution(originalProblem, outcome) {
+            emptyState.classList.add('hidden');
+            stepsContainer.classList.remove('hidden');
+            finalAnswerBox.classList.remove('hidden');
+            copySolutionBtn.classList.remove('hidden');
+
+            detectedTopicBadge.textContent = outcome.topicLabel;
+            detectedTopicBadge.classList.remove('hidden');
+
+            if (outcome.usedMathJs) {
+                mathjsEngineBadge.classList.remove('hidden');
+            } else {
+                mathjsEngineBadge.classList.add('hidden');
+            }
+
+            if (outcome.needsEngine) {
+                engineNotice.classList.remove('hidden');
+                if (outcome.noticeText) {
+                    noticeDetail.textContent = outcome.noticeText;
+                }
+            } else {
+                engineNotice.classList.add('hidden');
+            }
+
+            stepsContainer.innerHTML = outcome.steps.map((st, idx) => `
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-math-600 dark:text-math-400 mb-1">
+                        <span class="w-5 h-5 rounded-full bg-math-100 dark:bg-math-900 text-math-700 dark:text-math-300 inline-flex items-center justify-center text-xs">${idx + 1}</span>
+                        <span>${escapeHtml(st.title)}</span>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed pl-7">${escapeHtml(st.detail)}</p>
+                </div>
+            `).join('');
+
+            finalAnswerText.textContent = outcome.finalAnswer;
+
+            // เก็บข้อความธรรมดาสำหรับปุ่มคัดลอก
+            const lines = [
+                `โจทย์: ${originalProblem}`,
+                `หัวข้อ: ${outcome.topicLabel}${outcome.usedMathJs ? ' (Math.js Engine)' : ''}`,
+                '',
+                ...outcome.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.detail}`),
+                '',
+                `คำตอบสุดท้าย: ${outcome.finalAnswer}`
+            ];
+            lastPlainSolution = lines.join('\n');
+
+            lucide.createIcons();
+        }
+
+        // เพิ่มและแสดงประวัติการแก้โจทย์ล่าสุด
+        function addHistoryItem(problem, topicLabel, answer, level, usedMathJs = false) {
+            historyItems.unshift({
+                problem,
+                topicLabel,
+                answer,
+                level,
+                usedMathJs
+            });
+            if (historyItems.length > 8) {
+                historyItems = historyItems.slice(0, 8);
+            }
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (!historyItems.length) {
+                historyList.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 py-3 text-center">ยังไม่มีประวัติการแก้โจทย์ในเซสชันนี้</p>`;
+                return;
+            }
+
+            historyList.innerHTML = historyItems.map((item, index) => `
+                <button type="button" data-hist-index="${index}" class="history-entry w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-math-50 dark:bg-slate-800/60 dark:hover:bg-math-950/50 border border-slate-200/70 dark:border-slate-700/70 transition-colors">
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span class="font-semibold text-math-600 dark:text-math-400 inline-flex items-center gap-1">
+                            <span>${escapeHtml(item.topicLabel)}</span>
+                            ${item.usedMathJs ? '<span class="px-1.5 py-0.2 rounded bg-cyan-100 dark:bg-cyan-900/60 text-cyan-700 dark:text-cyan-300 text-[10px]">Math.js</span>' : ''}
+                        </span>
+                        <span>${item.level === 'short' ? 'สรุปสั้น' : 'ละเอียดทีละขั้น'}</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 truncate mt-0.5">${escapeHtml(item.problem)}</div>
+                    <div class="text-xs text-emerald-600 dark:text-emerald-400 truncate mt-0.5">= ${escapeHtml(item.answer)}</div>
+                </button>
+            `).join('');
+
+            document.querySelectorAll('.history-entry').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-hist-index'), 10);
+                    const target = historyItems[idx];
+                    if (target) {
+                        problemInput.value = target.problem;
+                        solveCurrentProblem();
+                    }
+                });
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            historyItems = [];
+            renderHistory();
+            showToast('ล้างประวัติการแก้โจทย์แล้ว', 'info');
+        });
+
+        // 6. คัดลอกวิธีทำไปยังคลิปบอร์ด
+        function copySolution() {
+            if (!lastPlainSolution) return;
+            const temp = document.createElement('textarea');
+            temp.value = lastPlainSolution;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกวิธีทำและคำตอบแล้ว', 'success');
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณากด Ctrl+C', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // 7. แจ้งเตือนแบบ Toast
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+            el.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            el.textContent = msg;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
