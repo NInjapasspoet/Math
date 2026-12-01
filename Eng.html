@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SituSpeak EN-TH - ฝึกสนทนาถามตอบภาษาอังกฤษตามสถานการณ์พร้อมแปลไทย & AI</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt และ Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลดไอคอน Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        chat: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 antialiased min-h-screen flex flex-col">
+
+    <!-- แถบนำทางด้านบน (Header) -->
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+            <!-- โลโก้และชื่อแบรนด์ -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-chat-600 via-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-base shadow-lg shadow-chat-500/25">
+                    EN
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">Situ<span class="text-chat-600 dark:text-chat-400">Speak</span></span>
+                        <span class="hidden md:inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-chat-50 dark:bg-chat-950 text-chat-600 dark:text-chat-300 border border-chat-200/70 dark:border-chat-800/70">
+                            EN &harr; TH AI Tutor
+                        </span>
+                    </div>
+                    <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">คลังบทสนทนาถามตอบตามสถานการณ์จริง</p>
+                </div>
+            </div>
+
+            <!-- เครื่องมือด้านขวา -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- ปุ่มปรับความเร็วเสียงพูด -->
+                <button id="toggle-speech-rate" type="button" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors" title="สลับความเร็วเสียงพูดภาษาอังกฤษ">
+                    <i data-lucide="gauge" class="w-4 h-4 text-indigo-500"></i>
+                    <span id="speech-rate-label">1.0x</span>
+                </button>
+
+                <!-- ปุ่มซ่อน/แสดงคำแปลไทยเพื่อฝึกอ่าน -->
+                <button id="toggle-hide-thai" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors" title="ซ่อนหรือแสดงคำแปลภาษาไทยเพื่อฝึกทายความหมาย">
+                    <i data-lucide="eye-off" id="icon-eye-off" class="w-4 h-4 text-chat-500"></i>
+                    <i data-lucide="eye" id="icon-eye-on" class="w-4 h-4 text-emerald-500 hidden"></i>
+                    <span id="hide-thai-label" class="hidden sm:inline">ซ่อนคำแปลไทย</span>
+                </button>
+
+                <!-- ปุ่มสลับโหมดมืด/สว่าง -->
+                <button id="theme-toggle" type="button" aria-label="สลับโหมดมืดหรือสว่าง" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                    <i data-lucide="sun" id="icon-sun" class="w-4 h-4 sm:w-5 sm:h-5 hidden"></i>
+                    <i data-lucide="moon" id="icon-moon" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ส่วนแบนเนอร์แนะนำและตัวกรอง -->
+    <section class="relative overflow-hidden border-b border-slate-200/70 dark:border-slate-800/70 bg-gradient-to-b from-white to-slate-50/70 dark:from-slate-900 dark:to-slate-950">
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 pb-5 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200/70 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>ฝึกโต้ตอบภาษาอังกฤษอย่างมั่นใจในทุกสถานการณ์</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+                        ถามตอบภาษาอังกฤษตามสถานการณ์จริง + แปลไทย
+                    </h1>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                        เลือกหมวดสถานการณ์ กดฟังเสียงสำเนียงเจ้าของภาษา บันทึกประโยคที่ใช้บ่อย หรือถาม-ตอบสดกับ AI ด้านล่าง
+                    </p>
+                </div>
+
+                <!-- ตัวกรองระดับความสุภาพ + ปุ่มดูรายการโปรด -->
+                <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto">
+                    <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/80" id="tone-filter">
+                        <button type="button" data-tone="all" class="tone-btn active px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 text-chat-600 dark:text-chat-400 shadow-sm transition-all">ทุกบริบท</button>
+                        <button type="button" data-tone="polite" class="tone-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">สุภาพ</button>
+                        <button type="button" data-tone="casual" class="tone-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">กันเอง</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- แถบเลือกสถานการณ์ (Situation Tabs) -->
+            <div id="situation-tabs" class="flex flex-wrap items-center gap-2">
+                <button type="button" data-sit="travel" class="sit-tab active px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-chat-600 text-white shadow-md shadow-chat-500/20 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="plane" class="w-4 h-4"></i>
+                    <span>ท่องเที่ยวและเดินทาง</span>
+                </button>
+                <button type="button" data-sit="cafe_food" class="sit-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-chat-300 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="utensils" class="w-4 h-4 text-amber-500"></i>
+                    <span>ร้านอาหารและคาเฟ่</span>
+                </button>
+                <button type="button" data-sit="work_meeting" class="sit-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-chat-300 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="briefcase" class="w-4 h-4 text-indigo-500"></i>
+                    <span>ที่ทำงานและการประชุม</span>
+                </button>
+                <button type="button" data-sit="shopping_help" class="sit-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-chat-300 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="shopping-bag" class="w-4 h-4 text-pink-500"></i>
+                    <span>ช้อปปิ้งและขอความช่วยเหลือ</span>
+                </button>
+                <button type="button" data-sit="daily_chat" class="sit-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-chat-300 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="message-circle" class="w-4 h-4 text-emerald-500"></i>
+                    <span>ทักทายและบทสนทนาทั่วไป</span>
+                </button>
+                <button type="button" data-sit="favorites" class="sit-tab px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-amber-300 inline-flex items-center gap-2 transition-all">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-amber-500"></i>
+                    <span>ที่บันทึกไว้ (<span id="fav-count">0</span>)</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- พื้นที่ทำงานหลัก 2 คอลัมน์ -->
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-14 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- คอลัมน์ซ้าย: รายการคำถามในสถานการณ์ + กล่องถามตอบด้วย AI -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- กล่องค้นหาและรายการคำถาม -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
+                    <div>
+                        <label for="search-qa" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                            ค้นหาคำถามหรือคำแปล
+                        </label>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="search-qa" type="text" placeholder="เช่น train, bill, meeting, ตั๋ว, ส่วนลด..."
+                                class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-chat-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">เลือกคำถามเพื่อดูรายละเอียด</span>
+                            <span id="qa-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-chat-50 dark:bg-chat-950 text-chat-600 dark:text-chat-400">0 ข้อ</span>
+                        </div>
+                        <div id="qa-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                            <!-- รายการคำถามถูกสร้างด้วย JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- กล่องพิมพ์คำถามเพื่อให้ AI ช่วยตอบภาษาอังกฤษ + แปลไทย -->
+                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-indigo-200/80 dark:border-indigo-900/70 shadow-sm p-5 sm:p-6 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">ถาม-ตอบสดกับ AI + แปลไทย</h3>
+                        </div>
+                        <button type="button" onclick="toggleApiKeyPanel()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 transition-colors" title="ตั้งค่า Gemini API Key สำหรับใช้งานบน GitHub Pages หรือ Google Sites">
+                            <i data-lucide="key-round" class="w-3 h-3 text-amber-500"></i>
+                            <span>ตั้งค่า API Key</span>
+                        </button>
+                    </div>
+
+                    <!-- แผงตั้งค่า Gemini API Key (ซ่อนไว้เป็นค่าเริ่มต้น) -->
+                    <div id="api-key-panel" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                            หากนำเว็บไปเปิดบน <strong>GitHub Pages</strong> หรือ <strong>Google Sites</strong> สามารถวาง Gemini API Key ของคุณเองเพื่อให้ AI ตอบได้ทุกคำถามอย่างอิสระ (บันทึกเฉพาะในเบราว์เซอร์ของคุณ):
+                        </p>
+                        <div class="flex items-center gap-2">
+                            <input id="custom-api-key-input" type="password" placeholder="วาง Gemini API Key (AIza...)"
+                                class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="saveCustomApiKey()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                                บันทึก
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มตัวอย่างคำถามด่วนสำหรับ AI -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">ลองถาม:</span>
+                        <button type="button" onclick="fillAndAskAi('Are you hungry?')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors">Are you hungry?</button>
+                        <button type="button" onclick="fillAndAskAi('What time does the train leave?')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors">What time...?</button>
+                        <button type="button" onclick="fillAndAskAi('ขอถามทางไปสนามบินแบบสุภาพ')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:text-indigo-600 transition-colors">ขอถามทางไปสนามบิน</button>
+                    </div>
+
+                    <textarea id="ai-question-input" rows="2" placeholder="พิมพ์คำถามภาษาอังกฤษหรือภาษาไทย เช่น Are you hungry? หรือ ขอถามราคาตั๋วหน่อย..."
+                        class="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="ai-ask-btn" type="button" onclick="askAiQuestion()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-chat-600 to-indigo-600 hover:from-chat-700 hover:to-indigo-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-500/20">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                            <span>ให้ AI ตอบคำถาม</span>
+                        </button>
+                        <button type="button" onclick="speakText(document.getElementById('ai-question-input').value)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span>ฟังคำถาม</span>
+                        </button>
+                        <button type="button" onclick="copyTextValue(document.getElementById('ai-question-input').value, 'คัดลอกคำถามแล้ว')" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>คัดลอก</span>
+                        </button>
+                    </div>
+
+                    <!-- กล่องแสดงคำตอบจาก AI -->
+                    <div id="ai-answer-box" class="hidden pt-3.5 mt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="ai-answer-status" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">คำตอบจาก AI</span>
+                            <div class="flex items-center gap-1.5">
+                                <button id="ai-speak-ans-btn" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200" title="ฟังเสียงคำตอบภาษาอังกฤษ">
+                                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button id="ai-copy-ans-btn" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200" title="คัดลอกคำตอบและคำแปล">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="ai-answer-content" class="p-4 rounded-2xl bg-gradient-to-br from-chat-50/80 to-indigo-50/60 dark:from-chat-950/50 dark:to-indigo-950/30 border border-chat-200/70 dark:border-chat-800/70 space-y-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- คอลัมน์ขวา: รายละเอียดชุดถามตอบภาษาอังกฤษ + แปลไทย + ตัวเลือกคำตอบ -->
+            <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-7 min-h-[560px] flex flex-col justify-between">
+                <div id="detail-panel" class="space-y-6">
+                    <!-- เนื้อหาชุดถามตอบจะถูกแสดงที่นี่ด้วย JS -->
+                </div>
+
+                <div class="pt-4 mt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span>เคล็ดลับ: กดปุ่ม <strong class="text-slate-700 dark:text-slate-300">1.0x / 0.8x</strong> ด้านบนเพื่อปรับความเร็วเสียงพูดได้</span>
+                    <span>SituSpeak EN-TH &bull; ฝึกภาษาอังกฤษตามสถานการณ์</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- แจ้งเตือนแบบ Toast -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        lucide.createIcons();
+
+        // คลังประโยคถามตอบภาษาอังกฤษตามสถานการณ์พร้อมแปลไทย
+        const SITUATIONS = {
+            travel: {
+                label: 'ท่องเที่ยวและเดินทาง',
+                items: [
+                    {
+                        id: 'tr-1',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Excuse me, how do I get to the nearest subway station?',
+                        questionTh: 'ขอโทษครับ/ค่ะ ผม/ดิฉันจะไปสถานีรถไฟใต้ดินที่ใกล้ที่สุดได้อย่างไรครับ/คะ?',
+                        pronunciation: 'อิกซ์-คิวซ มี ฮาว ดู ไอ เก็ต ทู เดอะ เนียร์-เริสท์ ซับ-เวย์ สเต-ชัน',
+                        contextNote: 'ใช้ถามทางคนท้องถิ่นหรือเจ้าหน้าที่อย่างสุภาพ',
+                        answers: [
+                            {
+                                style: 'สุภาพและชัดเจน',
+                                en: 'Go straight for two blocks, then turn left. It takes about five minutes on foot.',
+                                th: 'เดินตรงไปสองบล็อก แล้วเลี้ยวซ้าย ใช้เวลาเดินประมาณห้านาทีครับ/ค่ะ'
+                            },
+                            {
+                                style: 'แนะนำวิธีเดินทางอื่น',
+                                en: 'You can take bus number 15 right across the street, or take a taxi.',
+                                th: 'คุณสามารถขึ้นรถเมล์สาย 15 ฝั่งตรงข้ามถนน หรือนั่งแท็กซี่ไปก็ได้ครับ/ค่ะ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'tr-2',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Could I check in early, or can I leave my bags here until check-in time?',
+                        questionTh: 'ขอเช็กอินก่อนเวลาได้ไหมครับ/คะ หรือฝากกระเป๋าไว้ที่นี่จนถึงเวลาเช็กอินได้ไหมครับ/คะ?',
+                        pronunciation: 'คุด ไอ เช็ก อิน เอิร์-ลี ออร์ แคน ไอ ลีฟ มาย แบ็กส เฮียร์ อัน-ทิล เช็ก-อิน ไทม์',
+                        contextNote: 'ใช้เมื่อเดินทางถึงโรงแรมก่อนเวลาเช็กอินมาตรฐาน (เช่น 14:00 น.)',
+                        answers: [
+                            {
+                                style: 'ห้องพร้อมเข้าพัก',
+                                en: 'Your room is already ready, so you can check in right now.',
+                                th: 'ห้องพักพร้อมแล้วครับ/ค่ะ คุณสามารถเช็กอินเข้าพักได้ทันทีเลยครับ/ค่ะ'
+                            },
+                            {
+                                style: 'ฝากกระเป๋าไว้ก่อน',
+                                en: 'Check-in starts at 2 PM, but we can store your luggage safely at the front desk.',
+                                th: 'เวลาเช็กอินเริ่ม 14:00 น. ครับ/ค่ะ แต่เราสามารถฝากกระเป๋าไว้ที่เคาน์เตอร์ต้อนรับได้อย่างปลอดภัยครับ/ค่ะ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'tr-3',
+                        tone: 'casual',
+                        toneLabel: 'กันเอง',
+                        questionEn: 'How much is a one-way ticket to the old town?',
+                        questionTh: 'ตั๋วเที่ยวเดียวไปย่านเมืองเก่าเท่าไหร่ครับ/คะ?',
+                        pronunciation: 'ฮาว มัช อีซ อะ วัน-เวย์ ทิค-เค็ต ทู ดิ โอลด์ ทาวน์',
+                        contextNote: 'ใช้ถามราคาตั๋วรถไฟ รถบัส หรือเรือโดยสาร',
+                        answers: [
+                            {
+                                style: 'บอกราคาตรงๆ',
+                                en: 'It is 4 dollars per person. Would you like a round-trip ticket instead?',
+                                th: 'คนละ 4 ดอลลาร์ครับ/ค่ะ สนใจรับเป็นตั๋วไป-กลับแทนไหมครับ/คะ?'
+                            },
+                            {
+                                style: 'แนะนำจุดซื้อตั๋ว',
+                                en: 'You can buy it at the ticket machine over there.',
+                                th: 'สามารถซื้อได้ที่ตู้จำหน่ายตั๋วตรงนั้นได้เลยครับ/ค่ะ'
+                            }
+                        ]
+                    }
+                ]
+            },
+            cafe_food: {
+                label: 'ร้านอาหารและคาเฟ่',
+                items: [
+                    {
+                        id: 'fd-1',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Can I have an iced latte with oat milk, less sweet please?',
+                        questionTh: 'ขอลาเต้เย็นนมโอ๊ต หวานน้อยหนึ่งแก้วครับ/ค่ะ',
+                        pronunciation: 'แคน ไอ แฮฟ แอน ไอซด์ แลท-เท วิธ โอ๊ต มิลค์ เลส สวีท พลีซ',
+                        contextNote: 'ใช้สั่งเครื่องดื่มและระบุระดับความหวานหรือชนิดนม',
+                        answers: [
+                            {
+                                style: 'รับออเดอร์และถามขนาด',
+                                en: 'Sure thing! Would you like a regular or large size?',
+                                th: 'ได้เลยครับ/ค่ะ รับเป็นขนาดปกติหรือขนาดใหญ่ดีครับ/คะ?'
+                            },
+                            {
+                                style: 'ถามเรื่องทานที่ร้านหรือกลับบ้าน',
+                                en: 'Got it, less sweet oat latte. Is that for here or to go?',
+                                th: 'รับทราบครับ/ค่ะ ลาเต้นมโอ๊ตหวานน้อย ทานที่นี่หรือรับกลับบ้านครับ/คะ?'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'fd-2',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Does this dish contain nuts or shellfish? I have a food allergy.',
+                        questionTh: 'เมนูนี้มีส่วนผสมของถั่วหรืออาหารทะเลไหมครับ/คะ พอดีผม/ดิฉันแพ้อาหารครับ/คะ',
+                        pronunciation: 'ดัซ ดิส ดิช คอน-เทน นัทส ออร์ เชล-ฟิช ไอ แฮฟ อะ ฟู้ด อัล-เลอร์-จี',
+                        contextNote: 'ประโยคสำคัญมากเพื่อความปลอดภัยด้านการแพ้อหาร',
+                        answers: [
+                            {
+                                style: 'ยืนยันว่าไม่มีและปลอดภัย',
+                                en: 'No, it does not have any nuts or shellfish, and I will let the kitchen know.',
+                                th: 'ไม่มีส่วนผสมของถั่วหรืออาหารทะเลครับ/ค่ะ เดี๋ยวผม/ดิฉันแจ้งทางครัวให้ระวังเป็นพิเศษด้วยครับ/ค่ะ'
+                            },
+                            {
+                                style: 'แนะนำเมนูอื่นที่เหมาะกว่า',
+                                en: 'This sauce has peanut oil, so I recommend the grilled chicken salad instead.',
+                                th: 'ซอสจานนี้มีส่วนผสมของน้ำมันถั่วครับ/ค่ะ แนะนำเป็นสลัดไก่ย่างแทนจะปลอดภัยกว่าครับ/ค่ะ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'fd-3',
+                        tone: 'casual',
+                        toneLabel: 'กันเอง',
+                        questionEn: 'Could we get the bill when you have a moment, please?',
+                        questionTh: 'รบกวนขอเช็กบิลหน่อยครับ/ค่ะ ตอนที่สะดวกนะ',
+                        pronunciation: 'คุด วี เก็ต เดอะ บิล เว็น ยู แฮฟ อะ โม-เมนท์ พลีซ',
+                        contextNote: 'ใช้เรียกเก็บเงินเมื่อทานอาหารเสร็จ',
+                        answers: [
+                            {
+                                style: 'ตอบรับแบบร้านอาหาร',
+                                en: 'Of course! I will bring it right over. Do you prefer paying by card or cash?',
+                                th: 'ได้แน่นอนครับ/ค่ะ เดี๋ยวเอาบิลมาให้นะครับ/คะ สะดวกจ่ายด้วยบัตรหรือเงินสดครับ/คะ?'
+                            },
+                            {
+                                style: 'แจ้งว่าแยกบิลได้',
+                                en: 'Sure thing. Let me know if you would like to split the bill.',
+                                th: 'ได้เลยครับ/ค่ะ แจ้งได้เลยนะครับ/คะว่าต้องการแยกจ่ายบิลไหม'
+                            }
+                        ]
+                    }
+                ]
+            },
+            work_meeting: {
+                label: 'ที่ทำงานและการประชุม',
+                items: [
+                    {
+                        id: 'wk-1',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ / เป็นทางการ',
+                        questionEn: 'Sorry to interrupt, could you clarify the deadline for this task?',
+                        questionTh: 'ขอโทษที่ขัดจังหวะครับ/ค่ะ ช่วยย้ำกำหนดส่งของงานชิ้นนี้ให้ชัดเจนอีกทีได้ไหมครับ/คะ?',
+                        pronunciation: 'ซอร์-รี ทู อิน-เทอร์-รัพท์ คุด ยู แคล-ละ-ริ-ฟาย เดอะ เดด-ไลน์ ฟอร์ ดิส แทสก์',
+                        contextNote: 'ใช้ถามทวนเดดไลน์ในการประชุมหรือคุยกับหัวหน้า/เพื่อนร่วมงาน',
+                        answers: [
+                            {
+                                style: 'ระบุวันเวลาชัดเจน',
+                                en: 'The draft is due this Friday at 5 PM, and the final version is next Tuesday.',
+                                th: 'ฉบับร่างส่งวันศุกร์นี้เวลา 17:00 น. ส่วนฉบับสมบูรณ์ส่งวันอังคารหน้าครับ/ค่ะ'
+                            },
+                            {
+                                style: 'ยืดหยุ่นตามความคืบหน้า',
+                                en: 'Let us aim for Thursday afternoon, but let me know early if you need more time.',
+                                th: 'ตั้งเป้าไว้เป็นบ่ายวันพฤหัสฯ นะครับ/คะ แต่ถ้าต้องการเวลาเพิ่มให้แจ้งล่วงหน้าได้เลย'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'wk-2',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ / เป็นทางการ',
+                        questionEn: 'Can everyone see my screen and hear me clearly?',
+                        questionTh: 'ทุกคนเห็นหน้าจอของผม/ดิฉัน และได้ยินเสียงชัดเจนไหมครับ/คะ?',
+                        pronunciation: 'แคน เอฟ-เวอ-รี-วัน ซี มาย สกรีน แอนด์ เฮียร์ มี เคลียร์-ลี',
+                        contextNote: 'ใช้เปิดการประชุมออนไลน์ (Zoom / Google Meet / Teams)',
+                        answers: [
+                            {
+                                style: 'ตอบว่าชัดเจนดี',
+                                en: 'Yes, both your screen and audio are loud and clear.',
+                                th: 'ใช่ครับ/ค่ะ ทั้งหน้าจอและเสียงชัดเจนดีมากครับ/ค่ะ'
+                            },
+                            {
+                                style: 'ช่วยแจ้งปัญหาเทคนิค',
+                                en: 'We can see the slides, though your voice is a little quiet.',
+                                th: 'เห็นสไลด์แล้วครับ/ค่ะ แต่เสียงยังค่อยไปนิดหน่อยครับ/ค่ะ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'wk-3',
+                        tone: 'casual',
+                        toneLabel: 'กันเอง',
+                        questionEn: 'Do you have five minutes to review my quick summary before we send it?',
+                        questionTh: 'ว่างช่วยดูสรุปย่อของฉันสัก 5 นาทีไหม ก่อนที่เราจะส่งออกไป?',
+                        pronunciation: 'ดู ยู แฮฟ ไฟฟ์ มิ-นิตส ทู รี-วิว มาย ควิก ซัม-มะ-รี บี-ฟอร์ วี เซ็นด์ อิท',
+                        contextNote: 'ใช้ขอให้เพื่อนร่วมงานช่วยตรวจทานงานสั้นๆ',
+                        answers: [
+                            {
+                                style: 'ตอบตกลงทันที',
+                                en: 'Sure, send the link over and I will take a look right now.',
+                                th: 'ได้เลย ส่งลิงก์มาเลย เดี๋ยวช่วยดูให้เดี๋ยวนี้แหละ'
+                            },
+                            {
+                                style: 'ขอเลื่อนเวลาสั้นๆ',
+                                en: 'I am wrapping up a call right now, can we check it in 15 minutes?',
+                                th: 'กำลังจะวางสายพอดี ขอเป็นอีก 15 นาทีข้างหน้าได้ไหม?'
+                            }
+                        ]
+                    }
+                ]
+            },
+            shopping_help: {
+                label: 'ช้อปปิ้งและขอความช่วยเหลือ',
+                items: [
+                    {
+                        id: 'sh-1',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Do you have this jacket in a medium size, or in another color?',
+                        questionTh: 'เสื้อแจ็กเก็ตตัวนี้มีไซส์ M ไหมครับ/คะ หรือมีสีอื่นอีกไหมครับ/คะ?',
+                        pronunciation: 'ดู ยู แฮฟ ดิส แจ็ก-เก็ต อิน อะ มี-เดียม ไซซ ออร์ อิน อะ-นัธ-เธอร์ คัล-เลอร์',
+                        contextNote: 'ใช้สอบถามพนักงานขายเรื่องไซส์หรือสีสินค้า',
+                        answers: [
+                            {
+                                style: 'มีของในสต็อก',
+                                en: 'Let me check the back room. We have medium in black and navy blue.',
+                                th: 'เดี๋ยวช่วยเช็กที่หลังร้านให้นะครับ/คะ มีไซส์ M สีดำกับสีกรมท่าครับ/ค่ะ'
+                            },
+                            {
+                                style: 'ของหมดชั่วคราว',
+                                en: 'Sorry, we are sold out of medium in this style, only small and large are left.',
+                                th: 'ขออภัยครับ/ค่ะ รุ่นนี้ไซส์ M หมดแล้ว เหลือแค่ไซส์ S กับ L ครับ/ค่ะ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'sh-2',
+                        tone: 'casual',
+                        toneLabel: 'กันเอง',
+                        questionEn: 'Is this item on sale today, and can I return it if it does not fit?',
+                        questionTh: 'สินค้าชิ้นนี้ลดราคาอยู่วันนี้ใช่ไหม แล้วถ้าใส่ไม่ได้สามารถคืนได้ไหม?',
+                        pronunciation: 'อีซ ดิส ไอ-เท็ม ออน เซล ทู-เดย์ แอนด์ แคน ไอ รี-เทิร์น อิท อิฟ อิท ดัซ น็อต ฟิท',
+                        contextNote: 'ใช้ถามโปรโมชันและเงื่อนไขการเปลี่ยน/คืนสินค้า',
+                        answers: [
+                            {
+                                style: 'แจ้งเงื่อนไขการเปลี่ยนคืน',
+                                en: 'Yes, it is 20% off today. You can exchange it within 14 days with the receipt.',
+                                th: 'ใช่ครับ/ค่ะ วันนี้ลด 20% สามารถนำมาเปลี่ยนได้ภายใน 14 วันพร้อมใบเสร็จครับ/ค่ะ'
+                            }
+                        ]
+                    }
+                ]
+            },
+            daily_chat: {
+                label: 'ทักทายและบทสนทนาทั่วไป',
+                items: [
+                    {
+                        id: 'dl-1',
+                        tone: 'casual',
+                        toneLabel: 'กันเอง',
+                        questionEn: 'How has your week been going so far?',
+                        questionTh: 'สัปดาห์นี้ที่ผ่านมาเป็นยังไงบ้าง? (ราบรื่นดีไหม?)',
+                        pronunciation: 'ฮาว แฮซ ยัวร์ วีค บีน โก-อิง โซ ฟาร์',
+                        contextNote: 'คำถามเปิดบทสนทนาที่เป็นธรรมชาติและใช้บ่อยมาก',
+                        answers: [
+                            {
+                                style: 'ตอบแบบสบายๆ เป็นบวก',
+                                en: 'Pretty good! Busy at work, but looking forward to the weekend.',
+                                th: 'ค่อนข้างดีเลย! งานยุ่งนิดหน่อย แต่กำลังรอวันหยุดสุดสัปดาห์อยู่'
+                            },
+                            {
+                                style: 'ตอบแบบตรงไปตรงมา',
+                                en: 'A bit hectic, honestly, but everything is moving along.',
+                                th: 'พูดตรงๆ ก็วุ่นๆ นิดหน่อย แต่ทุกอย่างก็เดินหน้าไปได้เรื่อยๆ'
+                            }
+                        ]
+                    },
+                    {
+                        id: 'dl-2',
+                        tone: 'polite',
+                        toneLabel: 'สุภาพ',
+                        questionEn: 'Would you mind repeating that a bit slower? I am still practicing my English.',
+                        questionTh: 'รบกวนช่วยพูดช้าลงอีกนิดได้ไหมครับ/คะ พอดีผม/ดิฉันยังกำลังฝึกภาษาอังกฤษอยู่ครับ/คะ',
+                        pronunciation: 'วูด ยู ไมนด์ รี-พีท-ทิง แดท อะ บิท สโลว์-เออร์ ไอ แอม สติล แพร็ก-ทิซ-ซิง มาย อิง-กลิช',
+                        contextNote: 'ประโยคมีประโยชน์มากเมื่อฟังคู่สนทนาไม่ทัน',
+                        answers: [
+                            {
+                                style: 'ตอบรับด้วยความเต็มใจ',
+                                en: 'Not at all! Let me say that more slowly and clearly.',
+                                th: 'ไม่เป็นไรเลยครับ/ค่ะ เดี๋ยวพูดให้ช้าลงและชัดเจนขึ้นนะ'
+                            }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        let currentSit = 'travel';
+        let currentTone = 'all';
+        let selectedQaId = null;
+        let hideThaiMode = false;
+        let speechRate = 1.0;
+        let favoriteIds = JSON.parse(localStorage.getItem('situspeak-favorites') || '[]');
+
+        const qaListEl = document.getElementById('qa-list');
+        const detailPanelEl = document.getElementById('detail-panel');
+        const searchInputEl = document.getElementById('search-qa');
+        const qaCountBadgeEl = document.getElementById('qa-count-badge');
+        const favCountEl = document.getElementById('fav-count');
+
+        function updateFavCount() {
+            if (favCountEl) favCountEl.textContent = favoriteIds.length;
+        }
+        updateFavCount();
+
+        function toggleFavorite(id) {
+            if (favoriteIds.includes(id)) {
+                favoriteIds = favoriteIds.filter(item => item !== id);
+                showToast('นำออกจากรายการที่บันทึกไว้แล้ว', 'info');
+            } else {
+                favoriteIds.push(id);
+                showToast('บันทึกประโยคนี้ไว้เรียบร้อยแล้ว', 'success');
+            }
+            localStorage.setItem('situspeak-favorites', JSON.stringify(favoriteIds));
+            updateFavCount();
+            renderQaList();
+        }
+
+        // โหมดมืด / สว่าง
+        const themeToggle = document.getElementById('theme-toggle');
+        const iconSun = document.getElementById('icon-sun');
+        const iconMoon = document.getElementById('icon-moon');
+
+        function initTheme() {
+            const saved = localStorage.getItem('situspeak-theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                iconSun.classList.remove('hidden');
+                iconMoon.classList.add('hidden');
+            }
+        }
+        initTheme();
+
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            iconSun.classList.toggle('hidden', !isDark);
+            iconMoon.classList.toggle('hidden', isDark);
+            localStorage.setItem('situspeak-theme', isDark ? 'dark' : 'light');
+        });
+
+        // ปรับความเร็วเสียงพูด
+        const speechRateBtn = document.getElementById('toggle-speech-rate');
+        const speechRateLabel = document.getElementById('speech-rate-label');
+        speechRateBtn.addEventListener('click', () => {
+            speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+            speechRateLabel.textContent = speechRate === 1.0 ? '1.0x' : '0.75x';
+            showToast(speechRate === 1.0 ? 'ความเร็วเสียงปกติ (1.0x)' : 'ความเร็วเสียงช้าลงเพื่อฝึกฟัง (0.75x)', 'info');
+        });
+
+        // ซ่อน/แสดงคำแปลภาษาไทย
+        const hideThaiBtn = document.getElementById('toggle-hide-thai');
+        const hideThaiLabel = document.getElementById('hide-thai-label');
+        const iconEyeOff = document.getElementById('icon-eye-off');
+        const iconEyeOn = document.getElementById('icon-eye-on');
+
+        hideThaiBtn.addEventListener('click', () => {
+            hideThaiMode = !hideThaiMode;
+            hideThaiLabel.textContent = hideThaiMode ? 'แสดงคำแปลไทย' : 'ซ่อนคำแปลไทย';
+            iconEyeOff.classList.toggle('hidden', hideThaiMode);
+            iconEyeOn.classList.toggle('hidden', !hideThaiMode);
+            renderQaList();
+        });
+
+        // สลับแท็บสถานการณ์
+        document.querySelectorAll('.sit-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.sit-tab').forEach(t => {
+                    t.classList.remove('active', 'bg-chat-600', 'text-white', 'shadow-md', 'shadow-chat-500/20');
+                    t.classList.add('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-300', 'border', 'border-slate-200', 'dark:border-slate-800');
+                });
+                tab.classList.add('active', 'bg-chat-600', 'text-white', 'shadow-md', 'shadow-chat-500/20');
+                tab.classList.remove('bg-white', 'dark:bg-slate-900', 'text-slate-700', 'dark:text-slate-300', 'border', 'border-slate-200', 'dark:border-slate-800');
+
+                currentSit = tab.getAttribute('data-sit');
+                selectedQaId = null;
+                renderQaList();
+            });
+        });
+
+        // กรองบริบท (ทุกบริบท / สุภาพ / กันเอง)
+        document.querySelectorAll('.tone-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tone-btn').forEach(b => {
+                    b.classList.remove('active', 'bg-white', 'dark:bg-slate-900', 'text-chat-600', 'dark:text-chat-400', 'shadow-sm');
+                    b.classList.add('text-slate-600', 'dark:text-slate-300');
+                });
+                btn.classList.add('active', 'bg-white', 'dark:bg-slate-900', 'text-chat-600', 'dark:text-chat-400', 'shadow-sm');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+                currentTone = btn.getAttribute('data-tone');
+                selectedQaId = null;
+                renderQaList();
+            });
+        });
+
+        searchInputEl.addEventListener('input', () => {
+            renderQaList();
+        });
+
+        function getAllItems() {
+            return Object.values(SITUATIONS).flatMap(s => s.items.map(it => ({ ...it, sitLabel: s.label })));
+        }
+
+        function getFilteredItems() {
+            const sourceItems = currentSit === 'favorites'
+                ? getAllItems().filter(item => favoriteIds.includes(item.id))
+                : (SITUATIONS[currentSit] || SITUATIONS.travel).items.map(it => ({ ...it, sitLabel: (SITUATIONS[currentSit] || SITUATIONS.travel).label }));
+
+            const query = searchInputEl.value.trim().toLowerCase();
+
+            return sourceItems.filter(item => {
+                const matchTone = currentTone === 'all' || item.tone === currentTone;
+                const matchQuery = !query ||
+                    item.questionEn.toLowerCase().includes(query) ||
+                    item.questionTh.toLowerCase().includes(query) ||
+                    item.answers.some(a => a.en.toLowerCase().includes(query) || a.th.toLowerCase().includes(query));
+                return matchTone && matchQuery;
+            });
+        }
+
+        function renderQaList() {
+            const items = getFilteredItems();
+            qaCountBadgeEl.textContent = `${items.length} ข้อ`;
+
+            if (!items.length) {
+                const emptyMsg = currentSit === 'favorites'
+                    ? 'ยังไม่มีประโยคที่บันทึกไว้ กดไอคอนรูปบุ๊กมาร์กเพื่อบันทึกประโยคที่ใช้บ่อยครับ'
+                    : 'ไม่พบประโยคที่ตรงกับเงื่อนไขการค้นหา';
+                qaListEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-8 px-4">${emptyMsg}</p>`;
+                detailPanelEl.innerHTML = `<div class="flex flex-col items-center justify-center text-center py-20 space-y-2"><p class="text-sm font-medium text-slate-500">เลือกหมวดสถานการณ์หรือพิมพ์คำถามให้ AI ช่วยตอบด้านซ้ายได้เลยครับ</p></div>`;
+                return;
+            }
+
+            if (!selectedQaId || !items.some(i => i.id === selectedQaId)) {
+                selectedQaId = items[0].id;
+            }
+
+            qaListEl.innerHTML = items.map(item => {
+                const active = item.id === selectedQaId;
+                const isFav = favoriteIds.includes(item.id);
+                return `
+                    <button type="button" data-qa-id="${item.id}" class="qa-item-btn w-full text-left p-4 rounded-2xl border transition-all ${
+                        active
+                            ? 'bg-chat-50/90 dark:bg-chat-950/60 border-chat-400 dark:border-chat-600 shadow-sm'
+                            : 'bg-slate-50/70 hover:bg-slate-100/90 dark:bg-slate-800/50 dark:hover:bg-slate-800 border-slate-200/80 dark:border-slate-700/80'
+                    }">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 text-chat-600 dark:text-chat-400 border border-slate-200/70 dark:border-slate-700/70">${escapeHtml(item.toneLabel)}</span>
+                            <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                <span>${item.answers.length} คำตอบ</span>
+                                ${isFav ? '<i data-lucide="bookmark" class="w-3.5 h-3.5 text-amber-500 fill-amber-500"></i>' : ''}
+                            </div>
+                        </div>
+                        <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white leading-snug">${escapeHtml(item.questionEn)}</div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 ${hideThaiMode ? 'italic opacity-60' : ''}">${hideThaiMode ? '(ซ่อนคำแปลไทยอยู่)' : escapeHtml(item.questionTh)}</div>
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.qa-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedQaId = btn.getAttribute('data-qa-id');
+                    renderQaList();
+                    renderDetailPanel();
+                });
+            });
+
+            renderDetailPanel();
+            lucide.createIcons();
+        }
+
+        function renderDetailPanel() {
+            const items = getFilteredItems();
+            const currentItem = items.find(i => i.id === selectedQaId) || items[0];
+            if (!currentItem) return;
+
+            const sitLabel = currentItem.sitLabel || SITUATIONS[currentSit]?.label || '';
+            const isFav = favoriteIds.includes(currentItem.id);
+
+            detailPanelEl.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-chat-50 dark:bg-chat-950 text-chat-700 dark:text-chat-300">${escapeHtml(sitLabel)}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(currentItem.toneLabel)}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="toggleFavorite('${escapeJs(currentItem.id)}')" class="px-3 py-1.5 rounded-xl ${isFav ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'} text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="bookmark" class="w-3.5 h-3.5 ${isFav ? 'fill-amber-500' : ''}"></i>
+                            <span>${isFav ? 'บันทึกแล้ว' : 'บันทึก'}</span>
+                        </button>
+                        <button type="button" onclick="copyQaPair('${escapeJs(currentItem.questionEn)}', '${escapeJs(currentItem.questionTh)}', '${escapeJs(currentItem.answers[0]?.en || '')}', '${escapeJs(currentItem.answers[0]?.th || '')}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>คัดลอกชุดถาม-ตอบ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- การ์ดคำถาม (Question) -->
+                <div class="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-chat-50/90 via-indigo-50/60 to-white dark:from-chat-950/60 dark:via-indigo-950/40 dark:to-slate-900 border border-chat-200/80 dark:border-chat-800/80 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-chat-700 dark:text-chat-300 inline-flex items-center gap-1.5">
+                            <i data-lucide="help-circle" class="w-4 h-4"></i>
+                            <span>คำถาม (Question)</span>
+                        </span>
+                        <button type="button" onclick="speakText('${escapeJs(currentItem.questionEn)}')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-chat-100 dark:hover:bg-slate-800 text-chat-700 dark:text-chat-300 text-xs font-semibold border border-chat-200/80 dark:border-slate-700 inline-flex items-center gap-1.5 shadow-sm transition-colors">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            <span>ฟังเสียง (${speechRate === 1.0 ? '1.0x' : '0.75x'})</span>
+                        </button>
+                    </div>
+                    <p class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHtml(currentItem.questionEn)}</p>
+                    ${hideThaiMode
+                        ? `<p class="text-xs italic text-slate-400">คำแปลภาษาไทยถูกซ่อนไว้ (กด "แสดงคำแปลไทย" ด้านบนเพื่อดู)</p>`
+                        : `<p class="text-sm sm:text-base font-medium text-emerald-700 dark:text-emerald-400">${escapeHtml(currentItem.questionTh)}</p>
+                           <p class="text-xs text-slate-500 dark:text-slate-400">คำอ่านเทียบเคียง: ${escapeHtml(currentItem.pronunciation)}</p>`
+                    }
+                    <p class="text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-chat-200/60 dark:border-chat-800/60">
+                        <strong class="text-slate-700 dark:text-slate-300">บริบทการใช้งาน:</strong> ${escapeHtml(currentItem.contextNote)}
+                    </p>
+                </div>
+
+                <!-- รายการคำตอบแนะนำ (Suggested Answers) -->
+                <div class="space-y-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ตัวอย่างคำตอบที่ใช้ได้จริง (Suggested Answers)</h3>
+                    ${currentItem.answers.map((ans, idx) => `
+                        <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2 hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">แบบที่ ${idx + 1}: ${escapeHtml(ans.style)}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="speakText('${escapeJs(ans.en)}')" class="p-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-colors" title="ฟังเสียงคำตอบ">
+                                        <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="copyTextValue('${escapeJs(ans.en + '\\n' + ans.th)}', 'คัดลอกคำตอบพร้อมคำแปลแล้ว')" class="p-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700 transition-colors" title="คัดลอกคำตอบ">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed">${escapeHtml(ans.en)}</p>
+                            ${hideThaiMode
+                                ? `<p class="text-xs italic text-slate-400">ซ่อนคำแปลภาษาไทย</p>`
+                                : `<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">${escapeHtml(ans.th)}</p>`
+                            }
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function speakText(text) {
+            const clean = (text || '').trim();
+            if (!clean) {
+                showToast('กรุณาพิมพ์ประโยคภาษาอังกฤษก่อนฟังเสียงครับ', 'error');
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียงอัตโนมัติ', 'error');
+                return;
+            }
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.lang = 'en-US';
+            utter.rate = speechRate;
+            window.speechSynthesis.speak(utter);
+            showToast(`กำลังออกเสียง (${speechRate === 1.0 ? 'ปกติ' : 'ช้า'})...`, 'info');
+        }
+
+        function copyTextValue(val, toastMsg) {
+            if (!val || !val.trim()) return;
+            const temp = document.createElement('textarea');
+            temp.value = val;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(toastMsg || 'คัดลอกแล้ว', 'success');
+            } catch (e) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณากด Ctrl+C', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function copyQaPair(qEn, qTh, aEn, aTh) {
+            const combined = `Q: ${qEn}\nแปล: ${qTh}\n\nA: ${aEn}\nแปล: ${aTh}`;
+            copyTextValue(combined, 'คัดลอกชุดคำถาม-คำตอบและคำแปลแล้ว');
+        }
+
+        // ตั้งค่า Gemini API Key ส่วนตัว (เก็บใน localStorage ของเครื่องผู้ใช้)
+        function toggleApiKeyPanel() {
+            const panel = document.getElementById('api-key-panel');
+            const input = document.getElementById('custom-api-key-input');
+            panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) {
+                input.value = localStorage.getItem('situspeak-gemini-key') || '';
+                input.focus();
+            }
+        }
+
+        function saveCustomApiKey() {
+            const input = document.getElementById('custom-api-key-input');
+            const val = (input.value || '').trim();
+            if (!val) {
+                localStorage.removeItem('situspeak-gemini-key');
+                showToast('ล้างค่า API Key แล้ว (ใช้โหมดตอบอัจฉริยะในเครื่อง)', 'info');
+            } else {
+                localStorage.setItem('situspeak-gemini-key', val);
+                showToast('บันทึก Gemini API Key เรียบร้อยแล้ว', 'success');
+            }
+            document.getElementById('api-key-panel').classList.add('hidden');
+        }
+
+        function fillAndAskAi(samplePrompt) {
+            const inputEl = document.getElementById('ai-question-input');
+            inputEl.value = samplePrompt;
+            askAiQuestion();
+        }
+
+        // เรียก Gemini API พร้อม exponential backoff
+        async function callGeminiWithBackoff(promptText, systemInstructionText, maxRetries = 3) {
+            const savedKey = (localStorage.getItem('situspeak-gemini-key') || '').trim();
+            const apiKey = savedKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: promptText }] }],
+                systemInstruction: {
+                    parts: [{ text: systemInstructionText }]
+                }
+            };
+
+            let delayMs = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, delayMs));
+                            delayMs *= 2;
+                            continue;
+                        }
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (replyText && replyText.trim()) {
+                        return replyText.trim();
+                    }
+                    throw new Error('Empty AI response');
+                } catch (err) {
+                    if (attempt < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, delayMs));
+                        delayMs *= 2;
+                        continue;
+                    }
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        // ระบบตอบคำถามอัจฉริยะในเครื่องเมื่อไม่มี API Key (วิเคราะห์คำถามภาษาอังกฤษและภาษาไทยให้ตรงบริบท)
+        function buildLocalFallbackQa(userQ) {
+            const q = userQ.trim();
+            const lower = q.toLowerCase();
+
+            // 1) หิว / อาหาร / ดื่ม (เช่น "are you hungry", "หิวไหม")
+            if (/\b(hungry|eat|food|lunch|dinner|breakfast|coffee|drink|thirsty)\b/.test(lower) || /(หิว|กินข้าว|ทานข้าว|กาแฟ|ดื่มน้ำ)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'Are you hungry? Would you like to grab something to eat?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'คุณหิวไหม? (หรือคำถามเกี่ยวกับอาหาร/เครื่องดื่ม)',
+                    answerEn: 'Yes, I am a little hungry! Shall we go grab something to eat together?',
+                    answerTh: 'หิวนิดหน่อยเหมือนกัน! เราออกไปหาอะไรทานด้วยกันไหมครับ/คะ?'
+                };
+            }
+
+            // 2) สบายดีไหม / ทักทาย (เช่น "how are you", "what's up", "สบายดีไหม")
+            if (/\b(how are you|how's it going|what's up|how have you been)\b/.test(lower) || /(สบายดีไหม|เป็นไงบ้าง)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'How are you doing today?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'วันนี้คุณสบายดีไหม / เป็นอย่างไรบ้าง?',
+                    answerEn: 'I am doing great, thank you for asking! How about you?',
+                    answerTh: 'สบายดีมากครับ/ค่ะ ขอบคุณที่ถามนะ แล้วคุณล่ะครับ/คะ เป็นอย่างไรบ้าง?'
+                };
+            }
+
+            // 3) ถามชื่อ / แนะนำตัว (เช่น "what is your name", "who are you")
+            if (/\b(your name|who are you|introduce)\b/.test(lower) || /(ชื่ออะไร|แนะนำตัว)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'May I ask your name?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'ขอทราบชื่อของคุณหน่อยได้ไหมครับ/คะ?',
+                    answerEn: 'Nice to meet you! My name is Alex. What is your name?',
+                    answerTh: 'ยินดีที่ได้รู้จักครับ/ค่ะ ผม/ดิฉันชื่ออเล็กซ์ คุณชื่ออะไรครับ/คะ?'
+                };
+            }
+
+            // 4) ถามทาง / สถานที่ (เช่น "where is", "how do i get to", "ทางไป")
+            if (/\b(where|direction|way to|station|airport|hotel|bathroom|restroom)\b/.test(lower) || /(ที่ไหน|ทางไป|สนามบิน|สถานี|ห้องน้ำ)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'Excuse me, could you tell me how to get to the airport?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'ขอโทษครับ/ค่ะ ช่วยบอกทางไปสถานที่นี้หน่อยได้ไหมครับ/คะ?',
+                    answerEn: 'Go straight ahead for about 100 meters, and you will see it on your right.',
+                    answerTh: 'เดินตรงไปข้างหน้าประมาณ 100 เมตร แล้วจะเห็นอยู่ทางขวามือครับ/ค่ะ'
+                };
+            }
+
+            // 5) ถามราคา / ค่าใช้จ่าย (เช่น "how much", "price", "cost", "ราคา")
+            if (/\b(how much|price|cost|ticket|discount|pay)\b/.test(lower) || /(ราคา|เท่าไหร่|กี่บาท|ส่วนลด|ตั๋ว)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'Excuse me, how much does this ticket cost?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'ขอสอบถามราคา / ค่าใช้จ่ายรายการนี้หน่อยครับ/คะ?',
+                    answerEn: 'It costs 15 dollars in total. Would you like to pay by card or cash?',
+                    answerTh: 'ราคารวมทั้งหมด 15 ดอลลาร์ครับ/ค่ะ สะดวกชำระด้วยบัตรหรือเงินสดครับ/คะ?'
+                };
+            }
+
+            // 6) ถามเวลา / ตารางเวลา (เช่น "what time", "when", "กี่โมง")
+            if (/\b(what time|when|open|close|leave|arrive)\b/.test(lower) || /(กี่โมง|เมื่อไหร่|เปิดกี่โมง|ปิดกี่โมง)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'What time does it open today?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'สอบถามเวลาเปิด-ปิด หรือเวลาออกเดินทาง',
+                    answerEn: 'It starts at 9:00 AM and closes at 6:00 PM.',
+                    answerTh: 'เปิดให้บริการตั้งแต่เวลา 9:00 น. และปิดเวลา 18:00 น. ครับ/ค่ะ'
+                };
+            }
+
+            // 7) ขอความช่วยเหลือ (เช่น "can you help", "help me", "ช่วย")
+            if (/\b(help|assist|favor|could you|can you)\b/.test(lower) || /(ช่วย|รบกวน)/.test(q)) {
+                return {
+                    questionEn: /[\u0E00-\u0E7F]/.test(q) ? 'Excuse me, could you please help me for a moment?' : q,
+                    questionTh: /[\u0E00-\u0E7F]/.test(q) ? q : 'รบกวนช่วยผม/ดิฉันสักครู่ได้ไหมครับ/คะ?',
+                    answerEn: 'Of course! I would be happy to help. What do you need?',
+                    answerTh: 'ได้แน่นอนครับ/ค่ะ ยินดีช่วยเหลือเลย มีอะไรให้ช่วยบอกได้เลยครับ/คะ'
+                };
+            }
+
+            // 8) กรณีคำถามขึ้นต้นด้วย Yes/No Question (Are you / Do you / Can you / Is it)
+            if (/^(are you|do you|did you|can you|could you|will you|is it|is there)\b/i.test(lower)) {
+                return {
+                    questionEn: q,
+                    questionTh: 'คำถามแบบตอบรับหรือปฏิเสธ (Yes/No Question)',
+                    answerEn: 'Yes, I do! / Yes, sure — let me know if you need any more details.',
+                    answerTh: 'ใช่ครับ/ค่ะ! ยินดีเลย หากต้องการรายละเอียดเพิ่มเติมแจ้งได้นะครับ/คะ'
+                };
+            }
+
+            // 9) กรณีทั่วไป
+            const isThai = /[\u0E00-\u0E7F]/.test(q);
+            if (isThai) {
+                return {
+                    questionEn: 'Could you please explain that in more detail?',
+                    questionTh: q,
+                    answerEn: 'Sure! Let me explain it clearly step by step for you.',
+                    answerTh: 'ได้เลยครับ/ค่ะ เดี๋ยวอธิบายให้ฟังอย่างชัดเจนทีละขั้นตอนนะครับ/คะ'
+                };
+            }
+            return {
+                questionEn: q,
+                questionTh: 'คำถามภาษาอังกฤษที่ป้อน',
+                answerEn: 'That is a great question! Yes, I would be glad to help you with that.',
+                answerTh: 'เป็นคำถามที่ดีเลยครับ/ค่ะ ยินดีช่วยตอบและให้ข้อมูลเรื่องนี้ครับ/คะ'
+            };
+        }
+
+        async function askAiQuestion() {
+            const inputEl = document.getElementById('ai-question-input');
+            const askBtn = document.getElementById('ai-ask-btn');
+            const boxEl = document.getElementById('ai-answer-box');
+            const statusEl = document.getElementById('ai-answer-status');
+            const contentEl = document.getElementById('ai-answer-content');
+            const speakAnsBtn = document.getElementById('ai-speak-ans-btn');
+            const copyAnsBtn = document.getElementById('ai-copy-ans-btn');
+
+            const userQ = (inputEl.value || '').trim();
+            if (!userQ) {
+                showToast('กรุณาพิมพ์คำถามก่อนให้ AI ช่วยตอบครับ', 'error');
+                inputEl.focus();
+                return;
+            }
+
+            boxEl.classList.remove('hidden');
+            statusEl.textContent = 'AI กำลังแต่งคำตอบและคำแปลไทย...';
+            contentEl.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">กำลังประมวลผล...</p>`;
+            askBtn.disabled = true;
+            askBtn.classList.add('opacity-70');
+
+            const sitLabel = SITUATIONS[currentSit]?.label || 'บทสนทนาทั่วไป';
+            const sysPrompt = `You are a friendly English-Thai tutor for situation "${sitLabel}". Reply ONLY in JSON with keys: questionEn, questionTh, answerEn, answerTh. Make answerEn natural and directly answer the user's question, and answerTh clear natural Thai.`;
+            const aiRaw = await callGeminiWithBackoff(
+                `Answer this question naturally in English and provide a Thai translation: "${userQ}"`,
+                sysPrompt
+            );
+
+            askBtn.disabled = false;
+            askBtn.classList.remove('opacity-70');
+
+            let parsed = null;
+            if (aiRaw) {
+                try {
+                    const cleanedJson = aiRaw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+                    parsed = JSON.parse(cleanedJson);
+                } catch (e) {
+                    parsed = {
+                        questionEn: userQ,
+                        questionTh: /[\u0E00-\u0E7F]/.test(userQ) ? userQ : 'คำถามที่ป้อน',
+                        answerEn: aiRaw,
+                        answerTh: 'คำตอบจาก AI'
+                    };
+                }
+            } else {
+                parsed = buildLocalFallbackQa(userQ);
+            }
+
+            const qEn = parsed.questionEn || userQ;
+            const qTh = parsed.questionTh || '';
+            const aEn = parsed.answerEn || '';
+            const aTh = parsed.answerTh || '';
+
+            statusEl.textContent = aiRaw ? 'คำตอบจาก AI (พร้อมคำแปลไทย)' : 'คำตอบแนะนำตรงบริบท (โหมดออฟไลน์)';
+            contentEl.innerHTML = `
+                <div class="text-xs text-slate-500 dark:text-slate-400">คำถาม: <span class="font-medium text-slate-700 dark:text-slate-200">${escapeHtml(qEn)}</span>${qTh ? ` (${escapeHtml(qTh)})` : ''}</div>
+                <div class="font-bold text-slate-900 dark:text-white leading-relaxed pt-1">${escapeHtml(aEn)}</div>
+                ${aTh && !hideThaiMode ? `<div class="text-xs sm:text-sm font-medium text-emerald-700 dark:text-emerald-400">${escapeHtml(aTh)}</div>` : ''}
+            `;
+
+            speakAnsBtn.onclick = () => speakText(aEn);
+            copyAnsBtn.onclick = () => copyTextValue(`Q: ${qEn}\nA: ${aEn}\nแปลคำตอบ: ${aTh}`, 'คัดลอกคำตอบและคำแปลแล้ว');
+            lucide.createIcons();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function escapeJs(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+            el.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            el.textContent = msg;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        renderQaList();
+    </script>
+</body>
+</html>
